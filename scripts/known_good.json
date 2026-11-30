@@ -163,26 +163,6 @@
             ]
         },
         {
-            "name": "volk",
-            "url": "https://github.com/zeux/volk",
-            "sub_dir": "volk",
-            "build_dir": "volk/build",
-            "install_dir": "volk/build/install",
-            "cmake_options": [
-                "-DVOLK_INSTALL=ON"
-            ],
-            "commit": "vulkan-sdk-1.4.309",
-            "optional": [
-                "tests"
-            ],
-            "deps": [
-                {
-                    "var_name": "VULKAN_HEADERS_INSTALL_DIR",
-                    "repo_name": "Vulkan-Headers"
-                }
-            ]
-        },
-        {
             "name": "Vulkan-Tools",
             "url": "https://github.com/KhronosGroup/Vulkan-Tools.git",
             "sub_dir": "Vulkan-Tools",
@@ -202,89 +182,6 @@
             "optional": [
                 "tests"
             ]
-        },
-        {
-            "name": "VulkanSC-Tools",
-            "url": "https://github.com/KhronosGroup/VulkanSC-Tools.git",
-            "sub_dir": "VulkanSC-Tools",
-            "build_dir": "VulkanSC-Tools/build",
-            "install_dir": "VulkanSC-Tools/build/install",
-            "commit": "4c528341ee777454ccf0e223d2103fc4e9c4e401",
-            "cmake_options": [
-                "-DBUILD_WSI_XCB_SUPPORT=OFF",
-                "-DBUILD_WSI_XLIB_SUPPORT=OFF",
-                "-DBUILD_WSI_WAYLAND_SUPPORT=OFF",
-                "-DBUILD_CUBE=OFF",
-                "-DBUILD_VULKAN_INFO=OFF",
-                "-DBUILD_TESTS=OFF",
-                "-DBUILD_VKSC_DEVSIM=OFF",
-                "-DINSTALL_ICD=ON"
-            ],
-            "optional": [
-                "tests"
-            ],
-            "deps": [
-                {
-                    "var_name": "VULKAN_HEADERS_INSTALL_DIR",
-                    "repo_name": "Vulkan-Headers"
-                },
-                {
-                    "var_name": "VOLK_INSTALL_DIR",
-                    "repo_name": "volk"
-                },
-                {
-                    "var_name": "VULKAN_UTILITY_LIBRARIES_INSTALL_DIR",
-                    "repo_name": "Vulkan-Utility-Libraries"
-                },
-                {
-                    "var_name": "JSONCPP_INSTALL_DIR",
-                    "repo_name": "jsoncpp"
-                },
-                {
-                    "var_name": "VALIJSON_INSTALL_DIR",
-                    "repo_name": "valijson"
-                }
-            ]
-        },
-        {
-            "name": "VulkanSC-ValidationLayers",
-            "api": "vulkansc",
-            "url": "https://github.com/KhronosGroup/VulkanSC-ValidationLayers.git",
-            "sub_dir": "VulkanSC-ValidationLayers",
-            "build_dir": "VulkanSC-ValidationLayers/build",
-            "install_dir": "VulkanSC-ValidationLayers/build/install",
-            "commit": "7a590692d8cc862f8fddae3f1b71a5b703f55a77",
-            "optional": [
-                "tests"
-            ],
-            "cmake_options": [
-                "-DBUILD_WSI_XCB_SUPPORT=OFF",
-                "-DBUILD_WSI_XLIB_SUPPORT=OFF",
-                "-DBUILD_WSI_WAYLAND_SUPPORT=OFF",
-                "-DBUILD_TESTS=OFF"
-            ],
-            "deps": [
-                {
-                    "var_name": "JSONCPP_INSTALL_DIR",
-                    "repo_name": "jsoncpp"
-                },
-                {
-                    "var_name": "VULKAN_HEADERS_INSTALL_DIR",
-                    "repo_name": "Vulkan-Headers"
-                },
-                {
-                    "var_name": "VULKAN_UTILITY_LIBRARIES_INSTALL_DIR",
-                    "repo_name": "Vulkan-Utility-Libraries"
-                },
-                {
-                    "var_name": "SPIRV_HEADERS_INSTALL_DIR",
-                    "repo_name": "SPIRV-Headers"
-                },
-                {
-                    "var_name": "SPIRV_TOOLS_INSTALL_DIR",
-                    "repo_name": "SPIRV-Tools"
-                }
-            ]
         }
     ],
     "install_names": {
@@ -299,9 +196,6 @@
         "VulkanSC-Loader": "VULKANSC_LOADER_INSTALL_DIR",
         "SPIRV-Headers": "SPIRV_HEADERS_INSTALL_DIR",
         "SPIRV-Tools": "SPIRV_TOOLS_INSTALL_DIR",
-        "volk": "VOLK_INSTALL_DIR",
-        "Vulkan-Tools": "VULKAN_TOOLS_INSTALL_DIR",
-        "VulkanSC-Tools": "VULKANSC_TOOLS_INSTALL_DIR",
-        "VulkanSC-ValidationLayers": "VULKANSC_VALIDATION_LAYERS_INSTALL_DIR"
+        "Vulkan-Tools": "VULKAN_TOOLS_INSTALL_DIR"
     }
 }

@@ -46,11 +46,17 @@ endmacro()
 pcu_add_test(
     TEST_NAME pcjson_test_parse
     TEST_PREFIX "Library."
-    LABLELS Library Parse
+    LABELS Library Parse
 )
 
 pcu_add_test(
     TEST_NAME pcjson_test_gen
     TEST_PREFIX "Library."
-    LABLELS Library Gen
+    LABELS Library Gen
+)
+
+pcu_add_test(
+    TEST_NAME pcjson_test_validation
+    TEST_PREFIX "Library."
+    LABELS Library Validation
 )

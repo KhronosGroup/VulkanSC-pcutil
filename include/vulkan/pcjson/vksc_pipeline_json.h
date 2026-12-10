@@ -1,6 +1,6 @@
 /*
- * Copyright (c) 2025 The Khronos Group Inc.
- * Copyright (c) 2025 RasterGrid Kft.
+ * Copyright (c) 2026 The Khronos Group Inc.
+ * Copyright (c) 2026 RasterGrid Kft.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -304,6 +304,54 @@ void vpjFreeParserOutputs(VpjParser parser);
  * @param parser The JSON parser to destroy
  */
 void vpjDestroyParser(VpjParser parser);
+
+struct VkInstanceCreateInfo;
+struct VkDeviceCreateInfo;
+struct VkGraphicsPipelineCreateInfo;
+struct VkComputePipelineCreateInfo;
+
+typedef void* VpjValidator;
+
+/**
+ * @brief Creates a pipeline data validator.
+ *
+ * @param pInstanceCreateInfo Pointer to the input VkInstanceCreateInfo structure against which the pipeline data will be validated
+ * @param pDeviceCreateInfo Pointer to the input VkDeviceCreateInfo structure against which the pipeline data will be validated
+ *
+ * @return The handle of the created validator or NULL if allocation failed
+ */
+VpjValidator vpjCreateValidator(const VkInstanceCreateInfo* pInstanceCreateInfo, const VkDeviceCreateInfo* pDeviceCreateInfo);
+
+/**
+ * @brief Cross validates a pipeline data struct containing a graphics pipeline
+ *
+ * @param validator The pipeline data validator object
+ * @param pPipelineData Pointer to input pipeline data
+ * @param pGraphicsPipelineCreateInfo Pointer to  the input VkGraphicsPipelineCreateInfo structure
+ * @param ppMessages Optional pointer to the output messages (the backing storage remains valid until vpjDestroyValidator,
+ * or another vpjValidate* command is called)
+ */
+bool vpjValidateGraphicsPipeline(VpjValidator validator, const VpjData* pPipelineData,
+                                 const VkGraphicsPipelineCreateInfo* pGraphicsPipelineCreateInfo, const char** ppMessages);
+
+/**
+ * @brief Cross validates a pipeline data struct containing a compute pipeline
+ *
+ * @param validator The pipeline data validator object
+ * @param pPipelineData Pointer to input pipeline data
+ * @param pComputePipelineCreateInfo Pointer to the input VkComputePipelineCreateInfo structure
+ * @param ppMessages Optional pointer to the output messages (the backing storage remains valid until vpjDestroyValidator,
+ * or another vpjValidate* command is called)
+ */
+bool vpjValidateComputePipeline(VpjValidator validator, const VpjData* pPipelineData,
+                                const VkComputePipelineCreateInfo* pComputePipelineCreateInfo, const char** ppMessages);
+
+/**
+ * @brief Destroys a pipeline data validator.
+ *
+ * @param validator The pipeline data validator to destroy
+ */
+void vpjDestroyValidator(VpjValidator validator);
 
 #ifdef __cplusplus
 }

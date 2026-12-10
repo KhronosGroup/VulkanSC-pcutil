@@ -11,9 +11,11 @@ add_library(VulkanSC::PCJson ALIAS VulkanSCPCJson)
 target_sources(VulkanSCPCJson PRIVATE
     generated/vksc_pipeline_json_gen.hpp
     generated/vksc_pipeline_json_parse.hpp
+    generated/vksc_pipeline_json_validator.hpp
     vksc_pipeline_json_base.hpp
     vksc_pipeline_json_gen.cpp
-    vksc_pipeline_json_parse.cpp)
+    vksc_pipeline_json_parse.cpp
+    vksc_pipeline_json_validator.cpp)
 
 target_include_directories(VulkanSCPCJson
     PRIVATE
@@ -34,6 +36,7 @@ target_link_libraries(VulkanSCPCJson PRIVATE
         jsoncpp_static
         hashlib::hashlib
         Vulkan::Headers
+        Vulkan::UtilityHeaders
     >
 )
 set_target_properties(VulkanSCPCJson PROPERTIES

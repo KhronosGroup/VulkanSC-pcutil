@@ -9,7 +9,9 @@
 
 #include <string>
 #include <sstream>
+#include <vector>
 #include <stdlib.h>
+#include <stdint.h>
 
 namespace pcjson {
 

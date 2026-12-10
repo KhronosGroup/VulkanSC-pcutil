@@ -49,6 +49,7 @@ def RunGenerators(api: str, registry: str, styleFile: str, targetFilter: str) ->
     from generators.json_test_generator import JsonTestGenerator
     from generators.json_gen_generator import JsonGenGenerator
     from generators.json_parse_generator import JsonParseGenerator
+    from generators.json_validator_generator import JsonValidatorGenerator
 
     # These set fields that are needed by both OutputGenerator and BaseGenerator,
     # but are uniform and don't need to be set at a per-generated file level
@@ -76,6 +77,11 @@ def RunGenerators(api: str, registry: str, styleFile: str, targetFilter: str) ->
            'generator' : JsonParseGenerator,
            'genCombined': False,
            'directory' : f'library/pcjson/generated',
+        },
+        'vksc_pipeline_json_validator.hpp' : {
+            'generator' : JsonValidatorGenerator,
+            'genCombined': False,
+            'directory' : f'library/pcjson/generated',
         }
     }
 

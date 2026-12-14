@@ -1304,6 +1304,42 @@ class GeneratorBase : protected Base {
                 return "VK_DYNAMIC_STATE_LOGIC_OP_EXT";
             case VK_DYNAMIC_STATE_COLOR_WRITE_ENABLE_EXT:
                 return "VK_DYNAMIC_STATE_COLOR_WRITE_ENABLE_EXT";
+            case VK_DYNAMIC_STATE_DEPTH_CLAMP_ENABLE_EXT:
+                return "VK_DYNAMIC_STATE_DEPTH_CLAMP_ENABLE_EXT";
+            case VK_DYNAMIC_STATE_POLYGON_MODE_EXT:
+                return "VK_DYNAMIC_STATE_POLYGON_MODE_EXT";
+            case VK_DYNAMIC_STATE_RASTERIZATION_SAMPLES_EXT:
+                return "VK_DYNAMIC_STATE_RASTERIZATION_SAMPLES_EXT";
+            case VK_DYNAMIC_STATE_SAMPLE_MASK_EXT:
+                return "VK_DYNAMIC_STATE_SAMPLE_MASK_EXT";
+            case VK_DYNAMIC_STATE_ALPHA_TO_COVERAGE_ENABLE_EXT:
+                return "VK_DYNAMIC_STATE_ALPHA_TO_COVERAGE_ENABLE_EXT";
+            case VK_DYNAMIC_STATE_ALPHA_TO_ONE_ENABLE_EXT:
+                return "VK_DYNAMIC_STATE_ALPHA_TO_ONE_ENABLE_EXT";
+            case VK_DYNAMIC_STATE_LOGIC_OP_ENABLE_EXT:
+                return "VK_DYNAMIC_STATE_LOGIC_OP_ENABLE_EXT";
+            case VK_DYNAMIC_STATE_COLOR_BLEND_ENABLE_EXT:
+                return "VK_DYNAMIC_STATE_COLOR_BLEND_ENABLE_EXT";
+            case VK_DYNAMIC_STATE_COLOR_BLEND_EQUATION_EXT:
+                return "VK_DYNAMIC_STATE_COLOR_BLEND_EQUATION_EXT";
+            case VK_DYNAMIC_STATE_COLOR_WRITE_MASK_EXT:
+                return "VK_DYNAMIC_STATE_COLOR_WRITE_MASK_EXT";
+            case VK_DYNAMIC_STATE_TESSELLATION_DOMAIN_ORIGIN_EXT:
+                return "VK_DYNAMIC_STATE_TESSELLATION_DOMAIN_ORIGIN_EXT";
+            case VK_DYNAMIC_STATE_CONSERVATIVE_RASTERIZATION_MODE_EXT:
+                return "VK_DYNAMIC_STATE_CONSERVATIVE_RASTERIZATION_MODE_EXT";
+            case VK_DYNAMIC_STATE_EXTRA_PRIMITIVE_OVERESTIMATION_SIZE_EXT:
+                return "VK_DYNAMIC_STATE_EXTRA_PRIMITIVE_OVERESTIMATION_SIZE_EXT";
+            case VK_DYNAMIC_STATE_DEPTH_CLIP_ENABLE_EXT:
+                return "VK_DYNAMIC_STATE_DEPTH_CLIP_ENABLE_EXT";
+            case VK_DYNAMIC_STATE_SAMPLE_LOCATIONS_ENABLE_EXT:
+                return "VK_DYNAMIC_STATE_SAMPLE_LOCATIONS_ENABLE_EXT";
+            case VK_DYNAMIC_STATE_COLOR_BLEND_ADVANCED_EXT:
+                return "VK_DYNAMIC_STATE_COLOR_BLEND_ADVANCED_EXT";
+            case VK_DYNAMIC_STATE_LINE_RASTERIZATION_MODE_EXT:
+                return "VK_DYNAMIC_STATE_LINE_RASTERIZATION_MODE_EXT";
+            case VK_DYNAMIC_STATE_LINE_STIPPLE_ENABLE_EXT:
+                return "VK_DYNAMIC_STATE_LINE_STIPPLE_ENABLE_EXT";
             default:
                 break;
         }
@@ -2380,6 +2416,14 @@ class GeneratorBase : protected Base {
                 case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_2_FEATURES_EXT: {
                     auto s = AllocMem<VkPhysicalDeviceExtendedDynamicState2FeaturesEXT>();
                     *s = *reinterpret_cast<const VkPhysicalDeviceExtendedDynamicState2FeaturesEXT*>(p);
+                    s->pNext = pnext;
+                    pnext = s;
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT: {
+                    auto s = AllocMem<VkPhysicalDeviceExtendedDynamicState3FeaturesEXT>();
+                    *s = *reinterpret_cast<const VkPhysicalDeviceExtendedDynamicState3FeaturesEXT*>(p);
                     s->pNext = pnext;
                     pnext = s;
                     break;
@@ -4708,6 +4752,14 @@ class GeneratorBase : protected Base {
                     break;
                 }
 
+                case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT: {
+                    *json_next = gen_VkPhysicalDeviceExtendedDynamicState3FeaturesEXT_contents(
+                        *reinterpret_cast<const VkPhysicalDeviceExtendedDynamicState3FeaturesEXT*>(next),
+                        CreateScope("pNext<VkPhysicalDeviceExtendedDynamicState3FeaturesEXT>", true));
+                    (*json_next)["sType"] = "VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT";
+                    break;
+                }
+
                 case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT: {
                     *json_next = gen_VkPhysicalDeviceExtendedDynamicStateFeaturesEXT_contents(
                         *reinterpret_cast<const VkPhysicalDeviceExtendedDynamicStateFeaturesEXT*>(next),
@@ -7012,6 +7064,80 @@ class GeneratorBase : protected Base {
             gen_VkBool32(s.extendedDynamicState2LogicOp, CreateScope("extendedDynamicState2LogicOp"));
         json["extendedDynamicState2PatchControlPoints"] =
             gen_VkBool32(s.extendedDynamicState2PatchControlPoints, CreateScope("extendedDynamicState2PatchControlPoints"));
+
+        return json;
+    }
+
+    Json::Value gen_VkPhysicalDeviceExtendedDynamicState3FeaturesEXT_contents(
+        const VkPhysicalDeviceExtendedDynamicState3FeaturesEXT& s, const LocationScope& l) {
+        Json::Value json;
+
+        json["extendedDynamicState3TessellationDomainOrigin"] = gen_VkBool32(
+            s.extendedDynamicState3TessellationDomainOrigin, CreateScope("extendedDynamicState3TessellationDomainOrigin"));
+        json["extendedDynamicState3DepthClampEnable"] =
+            gen_VkBool32(s.extendedDynamicState3DepthClampEnable, CreateScope("extendedDynamicState3DepthClampEnable"));
+        json["extendedDynamicState3PolygonMode"] =
+            gen_VkBool32(s.extendedDynamicState3PolygonMode, CreateScope("extendedDynamicState3PolygonMode"));
+        json["extendedDynamicState3RasterizationSamples"] =
+            gen_VkBool32(s.extendedDynamicState3RasterizationSamples, CreateScope("extendedDynamicState3RasterizationSamples"));
+        json["extendedDynamicState3SampleMask"] =
+            gen_VkBool32(s.extendedDynamicState3SampleMask, CreateScope("extendedDynamicState3SampleMask"));
+        json["extendedDynamicState3AlphaToCoverageEnable"] =
+            gen_VkBool32(s.extendedDynamicState3AlphaToCoverageEnable, CreateScope("extendedDynamicState3AlphaToCoverageEnable"));
+        json["extendedDynamicState3AlphaToOneEnable"] =
+            gen_VkBool32(s.extendedDynamicState3AlphaToOneEnable, CreateScope("extendedDynamicState3AlphaToOneEnable"));
+        json["extendedDynamicState3LogicOpEnable"] =
+            gen_VkBool32(s.extendedDynamicState3LogicOpEnable, CreateScope("extendedDynamicState3LogicOpEnable"));
+        json["extendedDynamicState3ColorBlendEnable"] =
+            gen_VkBool32(s.extendedDynamicState3ColorBlendEnable, CreateScope("extendedDynamicState3ColorBlendEnable"));
+        json["extendedDynamicState3ColorBlendEquation"] =
+            gen_VkBool32(s.extendedDynamicState3ColorBlendEquation, CreateScope("extendedDynamicState3ColorBlendEquation"));
+        json["extendedDynamicState3ColorWriteMask"] =
+            gen_VkBool32(s.extendedDynamicState3ColorWriteMask, CreateScope("extendedDynamicState3ColorWriteMask"));
+        json["extendedDynamicState3RasterizationStream"] =
+            gen_VkBool32(s.extendedDynamicState3RasterizationStream, CreateScope("extendedDynamicState3RasterizationStream"));
+        json["extendedDynamicState3ConservativeRasterizationMode"] =
+            gen_VkBool32(s.extendedDynamicState3ConservativeRasterizationMode,
+                         CreateScope("extendedDynamicState3ConservativeRasterizationMode"));
+        json["extendedDynamicState3ExtraPrimitiveOverestimationSize"] =
+            gen_VkBool32(s.extendedDynamicState3ExtraPrimitiveOverestimationSize,
+                         CreateScope("extendedDynamicState3ExtraPrimitiveOverestimationSize"));
+        json["extendedDynamicState3DepthClipEnable"] =
+            gen_VkBool32(s.extendedDynamicState3DepthClipEnable, CreateScope("extendedDynamicState3DepthClipEnable"));
+        json["extendedDynamicState3SampleLocationsEnable"] =
+            gen_VkBool32(s.extendedDynamicState3SampleLocationsEnable, CreateScope("extendedDynamicState3SampleLocationsEnable"));
+        json["extendedDynamicState3ColorBlendAdvanced"] =
+            gen_VkBool32(s.extendedDynamicState3ColorBlendAdvanced, CreateScope("extendedDynamicState3ColorBlendAdvanced"));
+        json["extendedDynamicState3ProvokingVertexMode"] =
+            gen_VkBool32(s.extendedDynamicState3ProvokingVertexMode, CreateScope("extendedDynamicState3ProvokingVertexMode"));
+        json["extendedDynamicState3LineRasterizationMode"] =
+            gen_VkBool32(s.extendedDynamicState3LineRasterizationMode, CreateScope("extendedDynamicState3LineRasterizationMode"));
+        json["extendedDynamicState3LineStippleEnable"] =
+            gen_VkBool32(s.extendedDynamicState3LineStippleEnable, CreateScope("extendedDynamicState3LineStippleEnable"));
+        json["extendedDynamicState3DepthClipNegativeOneToOne"] = gen_VkBool32(
+            s.extendedDynamicState3DepthClipNegativeOneToOne, CreateScope("extendedDynamicState3DepthClipNegativeOneToOne"));
+        json["extendedDynamicState3ViewportWScalingEnable"] =
+            gen_VkBool32(s.extendedDynamicState3ViewportWScalingEnable, CreateScope("extendedDynamicState3ViewportWScalingEnable"));
+        json["extendedDynamicState3ViewportSwizzle"] =
+            gen_VkBool32(s.extendedDynamicState3ViewportSwizzle, CreateScope("extendedDynamicState3ViewportSwizzle"));
+        json["extendedDynamicState3CoverageToColorEnable"] =
+            gen_VkBool32(s.extendedDynamicState3CoverageToColorEnable, CreateScope("extendedDynamicState3CoverageToColorEnable"));
+        json["extendedDynamicState3CoverageToColorLocation"] = gen_VkBool32(
+            s.extendedDynamicState3CoverageToColorLocation, CreateScope("extendedDynamicState3CoverageToColorLocation"));
+        json["extendedDynamicState3CoverageModulationMode"] =
+            gen_VkBool32(s.extendedDynamicState3CoverageModulationMode, CreateScope("extendedDynamicState3CoverageModulationMode"));
+        json["extendedDynamicState3CoverageModulationTableEnable"] =
+            gen_VkBool32(s.extendedDynamicState3CoverageModulationTableEnable,
+                         CreateScope("extendedDynamicState3CoverageModulationTableEnable"));
+        json["extendedDynamicState3CoverageModulationTable"] = gen_VkBool32(
+            s.extendedDynamicState3CoverageModulationTable, CreateScope("extendedDynamicState3CoverageModulationTable"));
+        json["extendedDynamicState3CoverageReductionMode"] =
+            gen_VkBool32(s.extendedDynamicState3CoverageReductionMode, CreateScope("extendedDynamicState3CoverageReductionMode"));
+        json["extendedDynamicState3RepresentativeFragmentTestEnable"] =
+            gen_VkBool32(s.extendedDynamicState3RepresentativeFragmentTestEnable,
+                         CreateScope("extendedDynamicState3RepresentativeFragmentTestEnable"));
+        json["extendedDynamicState3ShadingRateImageEnable"] =
+            gen_VkBool32(s.extendedDynamicState3ShadingRateImageEnable, CreateScope("extendedDynamicState3ShadingRateImageEnable"));
 
         return json;
     }

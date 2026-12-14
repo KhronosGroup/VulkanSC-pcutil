@@ -837,6 +837,10 @@ class ParserBase : protected Base {
             std::make_pair("VK_STRUCTURE_TYPE_PIPELINE_COLOR_WRITE_CREATE_INFO_EXT",
                            VK_STRUCTURE_TYPE_PIPELINE_COLOR_WRITE_CREATE_INFO_EXT),
             std::make_pair("VK_STRUCTURE_TYPE_APPLICATION_PARAMETERS_EXT", VK_STRUCTURE_TYPE_APPLICATION_PARAMETERS_EXT),
+            std::make_pair("VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT",
+                           VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT),
+            std::make_pair("VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_PROPERTIES_EXT",
+                           VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_PROPERTIES_EXT),
             std::make_pair("VK_STRUCTURE_TYPE_SEMAPHORE_SCI_SYNC_POOL_CREATE_INFO_NV",
                            VK_STRUCTURE_TYPE_SEMAPHORE_SCI_SYNC_POOL_CREATE_INFO_NV),
             std::make_pair("VK_STRUCTURE_TYPE_SEMAPHORE_SCI_SYNC_CREATE_INFO_NV",
@@ -1859,7 +1863,27 @@ class ParserBase : protected Base {
             std::make_pair("VK_DYNAMIC_STATE_VERTEX_INPUT_EXT", VK_DYNAMIC_STATE_VERTEX_INPUT_EXT),
             std::make_pair("VK_DYNAMIC_STATE_PATCH_CONTROL_POINTS_EXT", VK_DYNAMIC_STATE_PATCH_CONTROL_POINTS_EXT),
             std::make_pair("VK_DYNAMIC_STATE_LOGIC_OP_EXT", VK_DYNAMIC_STATE_LOGIC_OP_EXT),
-            std::make_pair("VK_DYNAMIC_STATE_COLOR_WRITE_ENABLE_EXT", VK_DYNAMIC_STATE_COLOR_WRITE_ENABLE_EXT)};
+            std::make_pair("VK_DYNAMIC_STATE_COLOR_WRITE_ENABLE_EXT", VK_DYNAMIC_STATE_COLOR_WRITE_ENABLE_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_DEPTH_CLAMP_ENABLE_EXT", VK_DYNAMIC_STATE_DEPTH_CLAMP_ENABLE_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_POLYGON_MODE_EXT", VK_DYNAMIC_STATE_POLYGON_MODE_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_RASTERIZATION_SAMPLES_EXT", VK_DYNAMIC_STATE_RASTERIZATION_SAMPLES_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_SAMPLE_MASK_EXT", VK_DYNAMIC_STATE_SAMPLE_MASK_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_ALPHA_TO_COVERAGE_ENABLE_EXT", VK_DYNAMIC_STATE_ALPHA_TO_COVERAGE_ENABLE_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_ALPHA_TO_ONE_ENABLE_EXT", VK_DYNAMIC_STATE_ALPHA_TO_ONE_ENABLE_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_LOGIC_OP_ENABLE_EXT", VK_DYNAMIC_STATE_LOGIC_OP_ENABLE_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_COLOR_BLEND_ENABLE_EXT", VK_DYNAMIC_STATE_COLOR_BLEND_ENABLE_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_COLOR_BLEND_EQUATION_EXT", VK_DYNAMIC_STATE_COLOR_BLEND_EQUATION_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_COLOR_WRITE_MASK_EXT", VK_DYNAMIC_STATE_COLOR_WRITE_MASK_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_TESSELLATION_DOMAIN_ORIGIN_EXT", VK_DYNAMIC_STATE_TESSELLATION_DOMAIN_ORIGIN_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_CONSERVATIVE_RASTERIZATION_MODE_EXT",
+                           VK_DYNAMIC_STATE_CONSERVATIVE_RASTERIZATION_MODE_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_EXTRA_PRIMITIVE_OVERESTIMATION_SIZE_EXT",
+                           VK_DYNAMIC_STATE_EXTRA_PRIMITIVE_OVERESTIMATION_SIZE_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_DEPTH_CLIP_ENABLE_EXT", VK_DYNAMIC_STATE_DEPTH_CLIP_ENABLE_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_SAMPLE_LOCATIONS_ENABLE_EXT", VK_DYNAMIC_STATE_SAMPLE_LOCATIONS_ENABLE_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_COLOR_BLEND_ADVANCED_EXT", VK_DYNAMIC_STATE_COLOR_BLEND_ADVANCED_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_LINE_RASTERIZATION_MODE_EXT", VK_DYNAMIC_STATE_LINE_RASTERIZATION_MODE_EXT),
+            std::make_pair("VK_DYNAMIC_STATE_LINE_STIPPLE_ENABLE_EXT", VK_DYNAMIC_STATE_LINE_STIPPLE_ENABLE_EXT)};
         auto it = map.find(v);
         if (it != map.end()) {
             return it->second;
@@ -3057,6 +3081,12 @@ class ParserBase : protected Base {
             }
 
             else if (strcmp(stype, "VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_2_FEATURES_EXT") == 0) {
+                Json::Value s = copy_struct(*p);
+                s["pNext"] = pnext;
+                pnext = std::move(s);
+            }
+
+            else if (strcmp(stype, "VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT") == 0) {
                 Json::Value s = copy_struct(*p);
                 s["pNext"] = pnext;
                 pnext = std::move(s);
@@ -6886,6 +6916,16 @@ class ParserBase : protected Base {
                     break;
                 }
 
+                case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT: {
+                    auto next = AllocMem<VkPhysicalDeviceExtendedDynamicState3FeaturesEXT>();
+                    current_pnext_ref = "pNext<VkPhysicalDeviceExtendedDynamicState3FeaturesEXT>";
+                    *next = parse_VkPhysicalDeviceExtendedDynamicState3FeaturesEXT_contents(*json_next,
+                                                                                            CreateScope(current_pnext_ref, true));
+                    next->sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT;
+                    prev->pNext = reinterpret_cast<VkBaseOutStructure*>(next);
+                    break;
+                }
+
                 case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT: {
                     auto next = AllocMem<VkPhysicalDeviceExtendedDynamicStateFeaturesEXT>();
                     current_pnext_ref = "pNext<VkPhysicalDeviceExtendedDynamicStateFeaturesEXT>";
@@ -9743,6 +9783,78 @@ class ParserBase : protected Base {
             parse_VkBool32(json["extendedDynamicState2LogicOp"], CreateScope("extendedDynamicState2LogicOp"));
         s.extendedDynamicState2PatchControlPoints =
             parse_VkBool32(json["extendedDynamicState2PatchControlPoints"], CreateScope("extendedDynamicState2PatchControlPoints"));
+        return s;
+    }
+
+    VkPhysicalDeviceExtendedDynamicState3FeaturesEXT parse_VkPhysicalDeviceExtendedDynamicState3FeaturesEXT_contents(
+        const Json::Value& json, const LocationScope& l) {
+        VkPhysicalDeviceExtendedDynamicState3FeaturesEXT s{};
+        s.extendedDynamicState3TessellationDomainOrigin = parse_VkBool32(
+            json["extendedDynamicState3TessellationDomainOrigin"], CreateScope("extendedDynamicState3TessellationDomainOrigin"));
+        s.extendedDynamicState3DepthClampEnable =
+            parse_VkBool32(json["extendedDynamicState3DepthClampEnable"], CreateScope("extendedDynamicState3DepthClampEnable"));
+        s.extendedDynamicState3PolygonMode =
+            parse_VkBool32(json["extendedDynamicState3PolygonMode"], CreateScope("extendedDynamicState3PolygonMode"));
+        s.extendedDynamicState3RasterizationSamples = parse_VkBool32(json["extendedDynamicState3RasterizationSamples"],
+                                                                     CreateScope("extendedDynamicState3RasterizationSamples"));
+        s.extendedDynamicState3SampleMask =
+            parse_VkBool32(json["extendedDynamicState3SampleMask"], CreateScope("extendedDynamicState3SampleMask"));
+        s.extendedDynamicState3AlphaToCoverageEnable = parse_VkBool32(json["extendedDynamicState3AlphaToCoverageEnable"],
+                                                                      CreateScope("extendedDynamicState3AlphaToCoverageEnable"));
+        s.extendedDynamicState3AlphaToOneEnable =
+            parse_VkBool32(json["extendedDynamicState3AlphaToOneEnable"], CreateScope("extendedDynamicState3AlphaToOneEnable"));
+        s.extendedDynamicState3LogicOpEnable =
+            parse_VkBool32(json["extendedDynamicState3LogicOpEnable"], CreateScope("extendedDynamicState3LogicOpEnable"));
+        s.extendedDynamicState3ColorBlendEnable =
+            parse_VkBool32(json["extendedDynamicState3ColorBlendEnable"], CreateScope("extendedDynamicState3ColorBlendEnable"));
+        s.extendedDynamicState3ColorBlendEquation =
+            parse_VkBool32(json["extendedDynamicState3ColorBlendEquation"], CreateScope("extendedDynamicState3ColorBlendEquation"));
+        s.extendedDynamicState3ColorWriteMask =
+            parse_VkBool32(json["extendedDynamicState3ColorWriteMask"], CreateScope("extendedDynamicState3ColorWriteMask"));
+        s.extendedDynamicState3RasterizationStream = parse_VkBool32(json["extendedDynamicState3RasterizationStream"],
+                                                                    CreateScope("extendedDynamicState3RasterizationStream"));
+        s.extendedDynamicState3ConservativeRasterizationMode =
+            parse_VkBool32(json["extendedDynamicState3ConservativeRasterizationMode"],
+                           CreateScope("extendedDynamicState3ConservativeRasterizationMode"));
+        s.extendedDynamicState3ExtraPrimitiveOverestimationSize =
+            parse_VkBool32(json["extendedDynamicState3ExtraPrimitiveOverestimationSize"],
+                           CreateScope("extendedDynamicState3ExtraPrimitiveOverestimationSize"));
+        s.extendedDynamicState3DepthClipEnable =
+            parse_VkBool32(json["extendedDynamicState3DepthClipEnable"], CreateScope("extendedDynamicState3DepthClipEnable"));
+        s.extendedDynamicState3SampleLocationsEnable = parse_VkBool32(json["extendedDynamicState3SampleLocationsEnable"],
+                                                                      CreateScope("extendedDynamicState3SampleLocationsEnable"));
+        s.extendedDynamicState3ColorBlendAdvanced =
+            parse_VkBool32(json["extendedDynamicState3ColorBlendAdvanced"], CreateScope("extendedDynamicState3ColorBlendAdvanced"));
+        s.extendedDynamicState3ProvokingVertexMode = parse_VkBool32(json["extendedDynamicState3ProvokingVertexMode"],
+                                                                    CreateScope("extendedDynamicState3ProvokingVertexMode"));
+        s.extendedDynamicState3LineRasterizationMode = parse_VkBool32(json["extendedDynamicState3LineRasterizationMode"],
+                                                                      CreateScope("extendedDynamicState3LineRasterizationMode"));
+        s.extendedDynamicState3LineStippleEnable =
+            parse_VkBool32(json["extendedDynamicState3LineStippleEnable"], CreateScope("extendedDynamicState3LineStippleEnable"));
+        s.extendedDynamicState3DepthClipNegativeOneToOne = parse_VkBool32(
+            json["extendedDynamicState3DepthClipNegativeOneToOne"], CreateScope("extendedDynamicState3DepthClipNegativeOneToOne"));
+        s.extendedDynamicState3ViewportWScalingEnable = parse_VkBool32(json["extendedDynamicState3ViewportWScalingEnable"],
+                                                                       CreateScope("extendedDynamicState3ViewportWScalingEnable"));
+        s.extendedDynamicState3ViewportSwizzle =
+            parse_VkBool32(json["extendedDynamicState3ViewportSwizzle"], CreateScope("extendedDynamicState3ViewportSwizzle"));
+        s.extendedDynamicState3CoverageToColorEnable = parse_VkBool32(json["extendedDynamicState3CoverageToColorEnable"],
+                                                                      CreateScope("extendedDynamicState3CoverageToColorEnable"));
+        s.extendedDynamicState3CoverageToColorLocation = parse_VkBool32(
+            json["extendedDynamicState3CoverageToColorLocation"], CreateScope("extendedDynamicState3CoverageToColorLocation"));
+        s.extendedDynamicState3CoverageModulationMode = parse_VkBool32(json["extendedDynamicState3CoverageModulationMode"],
+                                                                       CreateScope("extendedDynamicState3CoverageModulationMode"));
+        s.extendedDynamicState3CoverageModulationTableEnable =
+            parse_VkBool32(json["extendedDynamicState3CoverageModulationTableEnable"],
+                           CreateScope("extendedDynamicState3CoverageModulationTableEnable"));
+        s.extendedDynamicState3CoverageModulationTable = parse_VkBool32(
+            json["extendedDynamicState3CoverageModulationTable"], CreateScope("extendedDynamicState3CoverageModulationTable"));
+        s.extendedDynamicState3CoverageReductionMode = parse_VkBool32(json["extendedDynamicState3CoverageReductionMode"],
+                                                                      CreateScope("extendedDynamicState3CoverageReductionMode"));
+        s.extendedDynamicState3RepresentativeFragmentTestEnable =
+            parse_VkBool32(json["extendedDynamicState3RepresentativeFragmentTestEnable"],
+                           CreateScope("extendedDynamicState3RepresentativeFragmentTestEnable"));
+        s.extendedDynamicState3ShadingRateImageEnable = parse_VkBool32(json["extendedDynamicState3ShadingRateImageEnable"],
+                                                                       CreateScope("extendedDynamicState3ShadingRateImageEnable"));
         return s;
     }
 

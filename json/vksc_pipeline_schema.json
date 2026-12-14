@@ -358,6 +358,7 @@
                 "VK_EXT_extended_dynamic_state2",
                 "VK_EXT_color_write_enable",
                 "VK_EXT_application_parameters",
+                "VK_EXT_extended_dynamic_state3",
                 "VK_NV_external_sci_sync2",
                 "VK_EXT_layer_settings",
                 "VK_QNX_external_memory_screen_buffer"
@@ -2867,7 +2868,25 @@
                         "VK_DYNAMIC_STATE_VERTEX_INPUT_EXT",
                         "VK_DYNAMIC_STATE_PATCH_CONTROL_POINTS_EXT",
                         "VK_DYNAMIC_STATE_LOGIC_OP_EXT",
-                        "VK_DYNAMIC_STATE_COLOR_WRITE_ENABLE_EXT"
+                        "VK_DYNAMIC_STATE_COLOR_WRITE_ENABLE_EXT",
+                        "VK_DYNAMIC_STATE_DEPTH_CLAMP_ENABLE_EXT",
+                        "VK_DYNAMIC_STATE_POLYGON_MODE_EXT",
+                        "VK_DYNAMIC_STATE_RASTERIZATION_SAMPLES_EXT",
+                        "VK_DYNAMIC_STATE_SAMPLE_MASK_EXT",
+                        "VK_DYNAMIC_STATE_ALPHA_TO_COVERAGE_ENABLE_EXT",
+                        "VK_DYNAMIC_STATE_ALPHA_TO_ONE_ENABLE_EXT",
+                        "VK_DYNAMIC_STATE_LOGIC_OP_ENABLE_EXT",
+                        "VK_DYNAMIC_STATE_COLOR_BLEND_ENABLE_EXT",
+                        "VK_DYNAMIC_STATE_COLOR_BLEND_EQUATION_EXT",
+                        "VK_DYNAMIC_STATE_COLOR_WRITE_MASK_EXT",
+                        "VK_DYNAMIC_STATE_TESSELLATION_DOMAIN_ORIGIN_EXT",
+                        "VK_DYNAMIC_STATE_CONSERVATIVE_RASTERIZATION_MODE_EXT",
+                        "VK_DYNAMIC_STATE_EXTRA_PRIMITIVE_OVERESTIMATION_SIZE_EXT",
+                        "VK_DYNAMIC_STATE_DEPTH_CLIP_ENABLE_EXT",
+                        "VK_DYNAMIC_STATE_SAMPLE_LOCATIONS_ENABLE_EXT",
+                        "VK_DYNAMIC_STATE_COLOR_BLEND_ADVANCED_EXT",
+                        "VK_DYNAMIC_STATE_LINE_RASTERIZATION_MODE_EXT",
+                        "VK_DYNAMIC_STATE_LINE_STIPPLE_ENABLE_EXT"
                     ]
                 },
                 {
@@ -5556,6 +5575,143 @@
                                         "extendedDynamicState2",
                                         "extendedDynamicState2LogicOp",
                                         "extendedDynamicState2PatchControlPoints"
+                                    ]
+                                },
+                                {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "sType": {
+                                            "type": "string",
+                                            "pattern": "VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT"
+                                        },
+                                        "extendedDynamicState3TessellationDomainOrigin": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3DepthClampEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3PolygonMode": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3RasterizationSamples": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3SampleMask": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3AlphaToCoverageEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3AlphaToOneEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3LogicOpEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3ColorBlendEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3ColorBlendEquation": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3ColorWriteMask": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3RasterizationStream": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3ConservativeRasterizationMode": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3ExtraPrimitiveOverestimationSize": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3DepthClipEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3SampleLocationsEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3ColorBlendAdvanced": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3ProvokingVertexMode": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3LineRasterizationMode": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3LineStippleEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3DepthClipNegativeOneToOne": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3ViewportWScalingEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3ViewportSwizzle": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3CoverageToColorEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3CoverageToColorLocation": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3CoverageModulationMode": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3CoverageModulationTableEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3CoverageModulationTable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3CoverageReductionMode": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3RepresentativeFragmentTestEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "extendedDynamicState3ShadingRateImageEnable": {
+                                            "$ref": "#/definitions/VkBool32"
+                                        },
+                                        "pNext": {}
+                                    },
+                                    "required": [
+                                        "sType",
+                                        "extendedDynamicState3TessellationDomainOrigin",
+                                        "extendedDynamicState3DepthClampEnable",
+                                        "extendedDynamicState3PolygonMode",
+                                        "extendedDynamicState3RasterizationSamples",
+                                        "extendedDynamicState3SampleMask",
+                                        "extendedDynamicState3AlphaToCoverageEnable",
+                                        "extendedDynamicState3AlphaToOneEnable",
+                                        "extendedDynamicState3LogicOpEnable",
+                                        "extendedDynamicState3ColorBlendEnable",
+                                        "extendedDynamicState3ColorBlendEquation",
+                                        "extendedDynamicState3ColorWriteMask",
+                                        "extendedDynamicState3RasterizationStream",
+                                        "extendedDynamicState3ConservativeRasterizationMode",
+                                        "extendedDynamicState3ExtraPrimitiveOverestimationSize",
+                                        "extendedDynamicState3DepthClipEnable",
+                                        "extendedDynamicState3SampleLocationsEnable",
+                                        "extendedDynamicState3ColorBlendAdvanced",
+                                        "extendedDynamicState3ProvokingVertexMode",
+                                        "extendedDynamicState3LineRasterizationMode",
+                                        "extendedDynamicState3LineStippleEnable",
+                                        "extendedDynamicState3DepthClipNegativeOneToOne",
+                                        "extendedDynamicState3ViewportWScalingEnable",
+                                        "extendedDynamicState3ViewportSwizzle",
+                                        "extendedDynamicState3CoverageToColorEnable",
+                                        "extendedDynamicState3CoverageToColorLocation",
+                                        "extendedDynamicState3CoverageModulationMode",
+                                        "extendedDynamicState3CoverageModulationTableEnable",
+                                        "extendedDynamicState3CoverageModulationTable",
+                                        "extendedDynamicState3CoverageReductionMode",
+                                        "extendedDynamicState3RepresentativeFragmentTestEnable",
+                                        "extendedDynamicState3ShadingRateImageEnable"
                                     ]
                                 },
                                 {

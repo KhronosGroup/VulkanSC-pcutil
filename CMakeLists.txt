@@ -15,7 +15,7 @@ option(BUILD_WERROR "Treat pipeline cache utils compiler warnings as errors" ${P
 option(ENABLE_ADDRESS_SANITIZER "Use address sanitization")
 option(ENABLE_THREAD_SANITIZER "Use thread sanitization")
 option(PCU_ENABLE_INSTALL "Install VulkanSC-pcutil" ${PROJECT_IS_TOP_LEVEL})
-option(PCJSON_ENABLE_INSTALL "Install VulkanSC pipeline JSON generator/parser" ${PROJECT_IS_TOP_LEVEL})
+option(PCJSON_ENABLE_INSTALL "Install VulkanSC pipeline JSON generator/parser" OFF)
 
 set(API_TYPE "vulkansc")
 add_definitions(-DVULKANSC)

@@ -99,7 +99,6 @@
             "install_dir": "Vulkan-Loader/build/install",
             "commit": "v1.4.368",
             "cmake_options": [
-                "-DUPDATE_DEPS=ON",
                 "-DBUILD_WSI_XCB_SUPPORT=OFF",
                 "-DBUILD_WSI_XLIB_SUPPORT=OFF",
                 "-DBUILD_WSI_WAYLAND_SUPPORT=OFF",
@@ -170,7 +169,6 @@
             "install_dir": "Vulkan-Tools/build/install",
             "commit": "v1.4.368",
             "cmake_options": [
-                "-DUPDATE_DEPS=ON",
                 "-DBUILD_WSI_XCB_SUPPORT=OFF",
                 "-DBUILD_WSI_XLIB_SUPPORT=OFF",
                 "-DBUILD_WSI_WAYLAND_SUPPORT=OFF",

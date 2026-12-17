@@ -54,6 +54,18 @@ class PipelineJsonHelper:
             'VkImageCreateInfo'
         ]
 
+    def getAllValidatedStructs() -> list[str]:
+        return [
+            'VkGraphicsPipelineCreateInfo',
+            'VkComputePipelineCreateInfo',
+            'VkSamplerYcbcrConversionCreateInfo',
+            'VkSamplerCreateInfo',
+            'VkDescriptorSetLayoutCreateInfo',
+            'VkPipelineLayoutCreateInfo',
+            'VkRenderPassCreateInfo',
+            'VkRenderPassCreateInfo2'
+        ]   
+
 class TypeCategory(Enum):
     STRING = 1
     STRING_FIXED_SIZE_ARRAY = 2

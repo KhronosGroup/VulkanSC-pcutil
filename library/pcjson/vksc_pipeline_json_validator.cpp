@@ -41,7 +41,19 @@ class Validator : private ValidatorBase {
             return GetStatusAndMessages(ppMessages);
         }
 
-        return ValidatePipeline(pPipelineData, ppMessages);
+        pipeline_data_ = pPipelineData;
+
+        const VkGraphicsPipelineCreateInfo* graphics_pipeline =
+            static_cast<const VkGraphicsPipelineCreateInfo*>(pPipelineData->graphicsPipelineState.pGraphicsPipeline);
+
+        validate_VkGraphicsPipelineCreateInfo(*pGraphicsPipelineCreateInfo, *graphics_pipeline,
+                                              CreateScope("pGraphicsPipelineCreateInfo"));
+
+        bool result = ValidatePipeline(pPipelineData, ppMessages);
+
+        pipeline_data_ = nullptr;
+
+        return result;
     }
 
     bool ValidateComputePipeline(const VpjData* pPipelineData, const VkComputePipelineCreateInfo* pComputePipelineCreateInfo,
@@ -58,8 +70,28 @@ class Validator : private ValidatorBase {
             return GetStatusAndMessages(ppMessages);
         }
 
-        return ValidatePipeline(pPipelineData, ppMessages);
+        pipeline_data_ = pPipelineData;
+
+        const VkComputePipelineCreateInfo* compute_pipeline =
+            static_cast<const VkComputePipelineCreateInfo*>(pPipelineData->computePipelineState.pComputePipeline);
+
+        validate_VkComputePipelineCreateInfo(*pComputePipelineCreateInfo, *compute_pipeline,
+                                             CreateScope("pComputePipelineCreateInfo"));
+
+        bool result = ValidatePipeline(pPipelineData, ppMessages);
+
+        pipeline_data_ = nullptr;
+
+        return result;
     }
+
+    void RegisterHandle(uint64_t handleType, const void* handle, const void* pCreateInfo) {
+        api_create_infos_[{handleType, handle}] = pCreateInfo;
+    }
+
+    void UnregisterHandle(uint64_t handleType, const void* handle) { api_create_infos_.erase({handleType, handle}); }
+
+    void SetReferredObjectCreateInfoValidation(bool enable) { referred_object_create_info_validation_enabled_ = enable; }
 
     VpjValidator Handle() { return reinterpret_cast<VpjValidator>(this); }
 
@@ -151,6 +183,18 @@ bool vpjValidateGraphicsPipeline(VpjValidator validator, const VpjData* pPipelin
 bool vpjValidateComputePipeline(VpjValidator validator, const VpjData* pPipelineData,
                                 const VkComputePipelineCreateInfo* pComputePipelineCreateInfo, const char** ppMessages) {
     return pcjson::Validator::FromHandle(validator)->ValidateComputePipeline(pPipelineData, pComputePipelineCreateInfo, ppMessages);
+}
+
+void vpjRegisterHandle(VpjValidator validator, uint64_t handleType, const void* handle, const void* pCreateInfo) {
+    pcjson::Validator::FromHandle(validator)->RegisterHandle(handleType, handle, pCreateInfo);
+}
+
+void vpjUnregisterHandle(VpjValidator validator, uint64_t handleType, const void* handle) {
+    pcjson::Validator::FromHandle(validator)->UnregisterHandle(handleType, handle);
+}
+
+void vpjSetReferredObjectCreateInfoValidation(VpjValidator validator, bool enable) {
+    pcjson::Validator::FromHandle(validator)->SetReferredObjectCreateInfoValidation(enable);
 }
 
 void vpjDestroyValidator(VpjParser parser) { delete pcjson::Validator::FromHandle(parser); }

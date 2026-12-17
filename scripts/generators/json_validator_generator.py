@@ -7,8 +7,9 @@
 
 import os
 import re
+from generators.generator_utils import PlatformGuardHelper, PipelineJsonHelper, StructMemberHelper, TypeCategory
 from base_generator import BaseGenerator
-from vulkan_object import ExtensionCapabilityAlias
+from vulkan_object import (Struct, Enum, Flags, Handle, ExtensionCapabilityAlias)
 
 # For detecting VkPhysicalDevice*Features* structs
 featuresStructPattern = re.compile(r'VkPhysicalDevice.*Features[A-Z0-9]*')
@@ -46,6 +47,22 @@ class JsonValidatorGenerator(BaseGenerator):
 
         out.append('// NOLINTBEGIN') # Wrap for clang-tidy to ignore
 
+        self.generatedMethods: dict[str] = dict()
+
+        self.validate_basic_methods: list[str] = []
+        self.validate_Handle_methods: list[str] = []
+        self.validate_Enum_methods: list[str] = []
+        self.validate_Flags_methods: list[str] = []
+        self.validate_structChain_methods: list[str] = []
+        self.validate_struct_contents_methods: list[str] = []
+        
+        self.basicTypes: list[str] = []
+
+        self.genBasicMethods()
+
+        for struct in [self.vk.structs[x] for x in PipelineJsonHelper.getAllValidatedStructs()]:
+            self.genStructChainMethod(struct)
+
         # Map feature names to structs that have them
         featureMap = dict()
         for struct, info in self.vk.structs.items():
@@ -63,12 +80,15 @@ class JsonValidatorGenerator(BaseGenerator):
 
         out.append('''
             #include "vksc_pipeline_json_base.hpp"
+            #include "vulkan/pcjson/vksc_pipeline_json.h"
 
             #include <vulkan/vulkan.h>
             #include <vulkan/utility/vk_struct_helper.hpp>
+            #include <vulkan/vk_enum_string_helper.h>
 
             #include <sstream>
             #include <unordered_set>
+            #include <unordered_map>
             #include <string.h>
 
             namespace pcjson {
@@ -88,6 +108,18 @@ class JsonValidatorGenerator(BaseGenerator):
             using SafeExtensionSet = std::unordered_set<std::string>;
             using UnsafeExtensionSet = std::unordered_set<const char*, CStringHash, CStringEqual>;
 
+            static std::unordered_set<VkStructureType> CollectPnextTypes(const void* pNext) {
+                std::unordered_set<VkStructureType> types;
+                auto* current = static_cast<const VkBaseInStructure*>(pNext);
+
+                while (current) {
+                    types.insert(current->sType);
+                    current = current->pNext;
+                }
+
+                return types;
+            }
+
             // Union of all features defined in VkPhysicalDevice*Features* structs
             struct DeviceFeatures {
             ''')
@@ -99,6 +131,19 @@ class JsonValidatorGenerator(BaseGenerator):
             
             class ValidatorBase : protected Base {
             protected:
+                struct HandleKeyHash {
+                    size_t operator()(const std::pair<uint64_t, const void*>& p) const {
+                        size_t h1 = std::hash<uint64_t>{}(p.first);
+                        size_t h2 = std::hash<const void*>{}(p.second);
+
+                        return h1 ^ (h2 << 1);
+                    }
+                };
+
+                std::unordered_map<std::pair<uint64_t, const void*>, const void*, HandleKeyHash> api_create_infos_{};
+                const VpjData* pipeline_data_{ nullptr };
+                bool referred_object_create_info_validation_enabled_{ true };
+                
         ''')
 
         # Generate validate device features method
@@ -253,6 +298,15 @@ class JsonValidatorGenerator(BaseGenerator):
             }
         ''')
 
+        out.append(f'''
+            {"".join(self.validate_basic_methods)}
+            {"".join(self.validate_Enum_methods)}
+            {"".join(self.validate_Flags_methods)}
+            {"".join(self.validate_Handle_methods)}
+            {"".join(self.validate_struct_contents_methods)}
+            {"".join(self.validate_structChain_methods)}
+        ''')
+
         out.append('''
             };
 
@@ -263,3 +317,284 @@ class JsonValidatorGenerator(BaseGenerator):
         out.append('// NOLINTEND') # Wrap for clang-tidy to ignore
 
         self.write("".join(out))
+
+    def genBasicMethods(self):
+        # For basic types we generate simple wrappers
+        self.basicTypes = ['int8_t', 'uint8_t', 'int16_t', 'uint16_t', 'int32_t', 'uint32_t', 'int64_t', 'uint64_t', 'float']
+        self.basicTypes.extend(['VkDeviceSize', 'VkSampleMask'])
+        self.basicTypes.append('VkBool32')
+        self.basicTypes.append('size_t')
+
+        for typeName in self.basicTypes:
+            self.generatedMethods[typeName] = f'validate_{typeName}'
+            return_statement = 'return v;' if typeName != 'float' else 'if (std::isnan(v)) return "NaN"; else return v;'
+            self.validate_basic_methods.append(f'''void validate_{typeName}(const {typeName} deviceValue, const {typeName} pipelineValue, const LocationScope&)
+            {{
+                if (deviceValue != pipelineValue) {{
+                    Error() << "Value mismatch";
+                }}
+            }}\n''')
+
+    def genEnumMethod(self, enum: Enum) -> str:
+        self.validate_Enum_methods.append(f'''
+            void validate_{enum.name}(const {enum.name} deviceEnum, const {enum.name} pipelineEnum, const LocationScope&) {{
+                if (deviceEnum != pipelineEnum) {{
+                    Error() << "Enum value mismatch; API value: " << string_{enum.name}(deviceEnum) <<
+                        "; pipeline data value: " << string_{enum.name}(pipelineEnum);
+                }}
+            }}
+        ''')
+
+        self.generatedMethods[enum.name] = f'validate_{enum.name}'
+        return self.generatedMethods[enum.name]
+
+    def genFlagsMethod(self, flags: Flags) -> str:
+        out = []
+        out.append(f'''
+            void validate_{flags.name}(const {flags.name} deviceFlags, const {flags.name} pipelineFlags, const LocationScope&) {{
+                if (deviceFlags != pipelineFlags) {{
+                    Error() << "Flag value mismatch";
+                }}
+            }}
+        ''')
+
+        self.validate_Flags_methods.extend(out)
+        self.generatedMethods[flags.name] = f'validate_{flags.name}'
+        return self.generatedMethods[flags.name]
+
+    def genHandleMethod(self, handle: Handle) -> str:
+        # Handles are converted to uint64_t values through constructor syntax or to NULL
+        self.validate_Handle_methods.append(f'''
+            void validate_{handle.name}(const {handle.name} deviceHandle, const {handle.name} pipelineHandle, const LocationScope&) {{
+                if (referred_object_create_info_validation_enabled_ && pipelineHandle != VK_NULL_HANDLE) {{
+                    Error() << "Unable to validate handle: {handle.name}";
+                }}
+            }}
+            ''')
+        self.generatedMethods[handle.name] = f'validate_{handle.name}'
+        return self.generatedMethods[handle.name]
+
+    def genTypeMethod(self, typeName: str) -> str:
+        if typeName in self.generatedMethods:
+            # Do not generate methods for types if they already are generated
+            return self.generatedMethods[typeName]
+        elif typeName in self.vk.handles:
+            return self.genHandleMethod(self.vk.handles[typeName])
+        elif typeName in self.vk.structs:
+            struct = self.vk.structs[typeName]
+            if struct.sType is not None:
+                # This is an extensible structure, generate struct chain method for it
+                return self.genStructChainMethod(struct)
+            else:
+                # Otherwise generate the regular struct content method
+                return self.genStructContentsMethod(struct)
+        elif typeName in self.vk.enums:
+            return self.genEnumMethod(self.vk.enums[typeName])
+        elif typeName in self.vk.bitmasks:
+            return self.genBitmaskMethod(self.vk.bitmasks[typeName])
+        elif typeName in self.vk.flags:
+            return self.genFlagsMethod(self.vk.flags[typeName])
+        else:
+            raise Exception(f'Unexpected type name "{typeName}"')
+
+    def genStructChainMethod(self, struct: Struct) -> str:
+        self.genStructContentsMethod(struct)
+
+        out = []
+        out.append(f'''
+            void validate_{struct.name}(const {struct.name}& deviceStruct, const {struct.name}& pipelineStruct, const LocationScope& l) {{
+                validate_{struct.name}_contents(deviceStruct, pipelineStruct, l);
+
+                const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+                const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+                std::unordered_set<VkStructureType> pnext_types{{}};
+                pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+                pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+                for (const auto pnext_type : pnext_types) {{
+                    switch (pnext_type) {{
+            ''')
+
+        if struct.extendedBy:
+            guard_helper = PlatformGuardHelper()
+
+            for extStruct in [self.vk.structs[x] for x in struct.extendedBy]:
+                out.extend(guard_helper.add_guard(extStruct.protect))
+
+                if extStruct.name == "VkPipelineOfflineCreateInfo":
+                    out.append(f'''
+                        case {extStruct.sType}: {{
+                            // No validation for {extStruct.name}
+                            break;
+                        }}
+                    ''')
+                else:
+                    out.append(f'''
+                                case {extStruct.sType}: {{
+                                    const auto devicePNext = vku::FindStructInPNextChain<{extStruct.name}>(deviceStruct.pNext);
+                                    const auto pipelinePNext = vku::FindStructInPNextChain<{extStruct.name}>(pipelineStruct.pNext);
+
+                                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {{
+                                        Error() << "device pnext not extended by {extStruct.sType}";
+                                    }} else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {{
+                                        Error() << "pipeline pnext not extended by {extStruct.sType}";
+                                    }} else {{
+                                        {self.genStructContentsMethod(extStruct)}(*devicePNext, *pipelinePNext, CreateScope("pNext<{extStruct.name}>"));
+                                    }}
+                                    break;
+                                }}
+                        ''')
+
+            out.extend(guard_helper.add_guard(None))
+
+        out.append(f'''
+                        default:
+                            if (device_pnext_types.count(pnext_type) != 0) {{
+                                Error() << "[Device] Invalid structure type extending {struct.name}: " << pnext_type;
+                            }}
+                            if (pipeline_pnext_types.count(pnext_type) != 0) {{
+                                Error() << "[PipelineData] Invalid structure type extending {struct.name}: " << pnext_type;
+                            }}
+                            break;
+                    }}
+                }}
+            }};
+            ''')
+
+        self.validate_structChain_methods.extend(out)
+
+        self.generatedMethods[struct.name] = f'validate_{struct.name}'
+        return self.generatedMethods[struct.name]
+
+    def genStructContentsMethod(self, struct: Struct):
+        if struct.name in self.generatedMethods:
+            return f'validate_{struct.name}_contents'
+        
+        guard_helper = PlatformGuardHelper()
+
+        out = []
+        out.extend(guard_helper.add_guard(struct.protect))
+
+        out.append(f'''
+            void validate_{struct.name}_contents (const {struct.name}& deviceStruct, const {struct.name}& pipelineStruct, const LocationScope& l) {{
+        ''')
+
+        for member in struct.members:
+            if member.name in ['pNext']:
+                # Do not handle pNext here as it is already handled in genStructChainMethod
+                continue
+
+            match StructMemberHelper.getMemberType(self.vk, self.basicTypes, member):
+                case TypeCategory.STRING:
+                    if (struct.name == 'VkPipelineShaderStageCreateInfo' and member.name == 'pName'):
+                        out.append(f'''
+                            if (deviceStruct.{member.name} != nullptr && pipelineStruct.{member.name} != nullptr) {{
+                                if (strcmp(deviceStruct.{member.name}, pipelineStruct.{member.name}) != 0) {{
+                                    Error() << "String value mismatch in {struct.name}.{member.name}";
+                                }}
+                            }}
+                        ''')
+                    else:
+                        out.append(f'''
+                            if (deviceStruct.{member.name} != nullptr && pipelineStruct.{member.name} != nullptr) {{
+                                if (strcmp(deviceStruct.{member.name}, pipelineStruct.{member.name}) != 0) {{
+                                    Error() << "String value mismatch in {struct.name}.{member.name}";
+                                }}
+                            }} else if (deviceStruct.{member.name} == nullptr && pipelineStruct.{member.name} != nullptr) {{
+                                Error() << "{member.name} is null in device create info";
+                            }} else if (deviceStruct.{member.name} != nullptr && pipelineStruct.{member.name} == nullptr) {{
+                                Error() << "{member.name} is null in pipeline info";
+                            }}
+                        ''')
+                        
+
+                case TypeCategory.STRING_FIXED_SIZE_ARRAY | TypeCategory.STRING_ARRAY:
+                    raise Exception(f"Unhandled string array")
+
+                case TypeCategory.BINARY:
+                    if (struct.name == 'VkSpecializationInfo' and member.name == 'pData'):
+                        out.append(f'''
+                            if (deviceStruct.pData != nullptr && pipelineStruct.pData != nullptr) {{
+                                size_t minDataSize = std::min(deviceStruct.dataSize, pipelineStruct.dataSize);
+                                if (memcmp(deviceStruct.pData, pipelineStruct.pData, minDataSize) != 0) {{
+                                    Error() << "Binary data mismatch";
+                                }}
+                            }}
+                        ''')
+                    else:
+                        raise Exception(f"Unhandled binary data")
+
+                case TypeCategory.POINTER:
+                    if (member.name == "pSpecializationInfo"):
+                        out.append(f'''
+                            if (deviceStruct.{member.name} != nullptr && pipelineStruct.{member.name} != nullptr) {{
+                                {self.genTypeMethod(member.type)}(*deviceStruct.{member.name}, *pipelineStruct.{member.name}, CreateScope("{member.name}"));
+                            }}''')
+                    else:   
+                        out.append(f'''
+                            if (deviceStruct.{member.name} != nullptr && pipelineStruct.{member.name} != nullptr) {{
+                                {self.genTypeMethod(member.type)}(*deviceStruct.{member.name}, *pipelineStruct.{member.name}, CreateScope("{member.name}"));
+                            }} else if (deviceStruct.{member.name} == nullptr && pipelineStruct.{member.name} != nullptr) {{
+                                Error() << "{member.name} is null in device create info";
+                            }} else if (deviceStruct.{member.name} != nullptr && pipelineStruct.{member.name} == nullptr) {{
+                                Error() << "{member.name} is null in pipeline info";
+                            }}
+                        ''')
+
+                case TypeCategory.FIXED_SIZE_ARRAY | TypeCategory.ARRAY:
+                    if member.fixedSizeArray and (len(member.fixedSizeArray) != 1 or member.length != member.fixedSizeArray[0]):
+                        raise Exception(f"Unhandled fixedSizedArray: {struct.name}.{member.name} size: {member.fixedSizeArray}")
+
+                    def fixupLengthExpr(structName, lengthExpr):
+                        if "rasterizationSamples" in lengthExpr:
+                            return "size_t(" + lengthExpr.replace("rasterizationSamples", structName + ".rasterizationSamples") + ")"
+                        elif lengthExpr.isdigit():
+                            return lengthExpr
+                        elif lengthExpr == "VK_UUID_SIZE":
+                            # TODO: Add constant handling once we have constants
+                            return lengthExpr
+                        else:
+                            return structName + "." + lengthExpr
+
+                    out.append(f'''
+                        {{
+                            if (deviceStruct.{member.name} != nullptr && pipelineStruct.{member.name} != nullptr) {{
+                                size_t minCount = std::min({fixupLengthExpr("deviceStruct", member.length)}, {fixupLengthExpr("pipelineStruct", member.length)});
+                                for (size_t i = 0; i < minCount; i++)
+                                {{
+                                    {self.genTypeMethod(member.type)}(deviceStruct.{member.name}[i], pipelineStruct.{member.name}[i], CreateScope("{member.name}"));
+                                }}
+                            }}
+                        }}
+                    ''')
+
+                case TypeCategory.STRUCT | TypeCategory.BASIC | TypeCategory.ENUM | TypeCategory.FLAGS | TypeCategory.HANDLE:
+                    out.append(f'{self.genTypeMethod(member.type)}(deviceStruct.{member.name}, pipelineStruct.{member.name}, CreateScope("{member.name}"));')
+
+                case TypeCategory.BITMASK:
+                    out.append(f'''
+                    if (deviceStruct.{member.name} != pipelineStruct.{member.name}) {{
+                        Error() << "Data mismatch in {struct.name}.{member.name}";
+                    }}
+                ''')
+
+        out.append(f'''
+            }}
+
+            void validate_{struct.name}_contents (const {struct.name}* deviceStruct, const {struct.name}* pipelineStruct, const LocationScope& l) {{
+                if (deviceStruct != nullptr && pipelineStruct != nullptr) {{
+                    validate_{struct.name}_contents(*deviceStruct, *pipelineStruct, l);
+                }} else if (deviceStruct == nullptr && pipelineStruct != nullptr) {{
+                    Error() << "member is null in device create info";
+                }} else if (deviceStruct != nullptr && pipelineStruct == nullptr) {{
+                    Error() << "member is null in pipeline info";
+                }}
+            }}
+        ''')
+
+        out.extend(guard_helper.add_guard(None))
+
+        self.validate_struct_contents_methods.extend(out)
+        self.generatedMethods[struct.name] = f'validate_{struct.name}_contents'
+        return self.generatedMethods[struct.name]

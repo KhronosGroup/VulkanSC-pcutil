@@ -12,12 +12,15 @@
 
 // NOLINTBEGIN
 #include "vksc_pipeline_json_base.hpp"
+#include "vulkan/pcjson/vksc_pipeline_json.h"
 
 #include <vulkan/vulkan.h>
 #include <vulkan/utility/vk_struct_helper.hpp>
+#include <vulkan/vk_enum_string_helper.h>
 
 #include <sstream>
 #include <unordered_set>
+#include <unordered_map>
 #include <string.h>
 
 namespace pcjson {
@@ -32,6 +35,18 @@ struct CStringEqual {
 
 using SafeExtensionSet = std::unordered_set<std::string>;
 using UnsafeExtensionSet = std::unordered_set<const char*, CStringHash, CStringEqual>;
+
+static std::unordered_set<VkStructureType> CollectPnextTypes(const void* pNext) {
+    std::unordered_set<VkStructureType> types;
+    auto* current = static_cast<const VkBaseInStructure*>(pNext);
+
+    while (current) {
+        types.insert(current->sType);
+        current = current->pNext;
+    }
+
+    return types;
+}
 
 // Union of all features defined in VkPhysicalDevice*Features* structs
 struct DeviceFeatures {
@@ -443,6 +458,19 @@ struct DeviceFeatures {
 
 class ValidatorBase : protected Base {
   protected:
+    struct HandleKeyHash {
+        size_t operator()(const std::pair<uint64_t, const void*>& p) const {
+            size_t h1 = std::hash<uint64_t>{}(p.first);
+            size_t h2 = std::hash<const void*>{}(p.second);
+
+            return h1 ^ (h2 << 1);
+        }
+    };
+
+    std::unordered_map<std::pair<uint64_t, const void*>, const void*, HandleKeyHash> api_create_infos_{};
+    const VpjData* pipeline_data_{nullptr};
+    bool referred_object_create_info_validation_enabled_{true};
+
     void ValidateDeviceFeatures(const DeviceFeatures& deviceFeatures, const DeviceFeatures& pipelineFeatures) {
         const char* pipeline_feature_missing_error_str =
             " is enabled at device creation, but is not enabled in the pipeline description\n";
@@ -2525,6 +2553,4101 @@ class ValidatorBase : protected Base {
     }
 
     bool IsInstanceExtension(const std::string& extension) { return IsInstanceExtension(extension.c_str()); }
+
+    void validate_int8_t(const int8_t deviceValue, const int8_t pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+    void validate_uint8_t(const uint8_t deviceValue, const uint8_t pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+    void validate_int16_t(const int16_t deviceValue, const int16_t pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+    void validate_uint16_t(const uint16_t deviceValue, const uint16_t pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+    void validate_int32_t(const int32_t deviceValue, const int32_t pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+    void validate_uint32_t(const uint32_t deviceValue, const uint32_t pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+    void validate_int64_t(const int64_t deviceValue, const int64_t pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+    void validate_uint64_t(const uint64_t deviceValue, const uint64_t pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+    void validate_float(const float deviceValue, const float pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+    void validate_VkDeviceSize(const VkDeviceSize deviceValue, const VkDeviceSize pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+    void validate_VkSampleMask(const VkSampleMask deviceValue, const VkSampleMask pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+    void validate_VkBool32(const VkBool32 deviceValue, const VkBool32 pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+    void validate_size_t(const size_t deviceValue, const size_t pipelineValue, const LocationScope&) {
+        if (deviceValue != pipelineValue) {
+            Error() << "Value mismatch";
+        }
+    }
+
+    void validate_VkStructureType(const VkStructureType deviceEnum, const VkStructureType pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkStructureType(deviceEnum)
+                    << "; pipeline data value: " << string_VkStructureType(pipelineEnum);
+        }
+    }
+
+    void validate_VkObjectType(const VkObjectType deviceEnum, const VkObjectType pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkObjectType(deviceEnum)
+                    << "; pipeline data value: " << string_VkObjectType(pipelineEnum);
+        }
+    }
+
+    void validate_VkPipelineRobustnessBufferBehavior(const VkPipelineRobustnessBufferBehavior deviceEnum,
+                                                     const VkPipelineRobustnessBufferBehavior pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkPipelineRobustnessBufferBehavior(deviceEnum)
+                    << "; pipeline data value: " << string_VkPipelineRobustnessBufferBehavior(pipelineEnum);
+        }
+    }
+
+    void validate_VkPipelineRobustnessImageBehavior(const VkPipelineRobustnessImageBehavior deviceEnum,
+                                                    const VkPipelineRobustnessImageBehavior pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkPipelineRobustnessImageBehavior(deviceEnum)
+                    << "; pipeline data value: " << string_VkPipelineRobustnessImageBehavior(pipelineEnum);
+        }
+    }
+
+    void validate_VkValidationFeatureEnableEXT(const VkValidationFeatureEnableEXT deviceEnum,
+                                               const VkValidationFeatureEnableEXT pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkValidationFeatureEnableEXT(deviceEnum)
+                    << "; pipeline data value: " << string_VkValidationFeatureEnableEXT(pipelineEnum);
+        }
+    }
+
+    void validate_VkValidationFeatureDisableEXT(const VkValidationFeatureDisableEXT deviceEnum,
+                                                const VkValidationFeatureDisableEXT pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkValidationFeatureDisableEXT(deviceEnum)
+                    << "; pipeline data value: " << string_VkValidationFeatureDisableEXT(pipelineEnum);
+        }
+    }
+
+    void validate_VkVertexInputRate(const VkVertexInputRate deviceEnum, const VkVertexInputRate pipelineEnum,
+                                    const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkVertexInputRate(deviceEnum)
+                    << "; pipeline data value: " << string_VkVertexInputRate(pipelineEnum);
+        }
+    }
+
+    void validate_VkFormat(const VkFormat deviceEnum, const VkFormat pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkFormat(deviceEnum)
+                    << "; pipeline data value: " << string_VkFormat(pipelineEnum);
+        }
+    }
+
+    void validate_VkPrimitiveTopology(const VkPrimitiveTopology deviceEnum, const VkPrimitiveTopology pipelineEnum,
+                                      const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkPrimitiveTopology(deviceEnum)
+                    << "; pipeline data value: " << string_VkPrimitiveTopology(pipelineEnum);
+        }
+    }
+
+    void validate_VkTessellationDomainOrigin(const VkTessellationDomainOrigin deviceEnum,
+                                             const VkTessellationDomainOrigin pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkTessellationDomainOrigin(deviceEnum)
+                    << "; pipeline data value: " << string_VkTessellationDomainOrigin(pipelineEnum);
+        }
+    }
+
+    void validate_VkPolygonMode(const VkPolygonMode deviceEnum, const VkPolygonMode pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkPolygonMode(deviceEnum)
+                    << "; pipeline data value: " << string_VkPolygonMode(pipelineEnum);
+        }
+    }
+
+    void validate_VkFrontFace(const VkFrontFace deviceEnum, const VkFrontFace pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkFrontFace(deviceEnum)
+                    << "; pipeline data value: " << string_VkFrontFace(pipelineEnum);
+        }
+    }
+
+    void validate_VkConservativeRasterizationModeEXT(const VkConservativeRasterizationModeEXT deviceEnum,
+                                                     const VkConservativeRasterizationModeEXT pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkConservativeRasterizationModeEXT(deviceEnum)
+                    << "; pipeline data value: " << string_VkConservativeRasterizationModeEXT(pipelineEnum);
+        }
+    }
+
+    void validate_VkLineRasterizationMode(const VkLineRasterizationMode deviceEnum, const VkLineRasterizationMode pipelineEnum,
+                                          const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkLineRasterizationMode(deviceEnum)
+                    << "; pipeline data value: " << string_VkLineRasterizationMode(pipelineEnum);
+        }
+    }
+
+    void validate_VkCompareOp(const VkCompareOp deviceEnum, const VkCompareOp pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkCompareOp(deviceEnum)
+                    << "; pipeline data value: " << string_VkCompareOp(pipelineEnum);
+        }
+    }
+
+    void validate_VkStencilOp(const VkStencilOp deviceEnum, const VkStencilOp pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkStencilOp(deviceEnum)
+                    << "; pipeline data value: " << string_VkStencilOp(pipelineEnum);
+        }
+    }
+
+    void validate_VkLogicOp(const VkLogicOp deviceEnum, const VkLogicOp pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkLogicOp(deviceEnum)
+                    << "; pipeline data value: " << string_VkLogicOp(pipelineEnum);
+        }
+    }
+
+    void validate_VkBlendFactor(const VkBlendFactor deviceEnum, const VkBlendFactor pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkBlendFactor(deviceEnum)
+                    << "; pipeline data value: " << string_VkBlendFactor(pipelineEnum);
+        }
+    }
+
+    void validate_VkBlendOp(const VkBlendOp deviceEnum, const VkBlendOp pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkBlendOp(deviceEnum)
+                    << "; pipeline data value: " << string_VkBlendOp(pipelineEnum);
+        }
+    }
+
+    void validate_VkBlendOverlapEXT(const VkBlendOverlapEXT deviceEnum, const VkBlendOverlapEXT pipelineEnum,
+                                    const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkBlendOverlapEXT(deviceEnum)
+                    << "; pipeline data value: " << string_VkBlendOverlapEXT(pipelineEnum);
+        }
+    }
+
+    void validate_VkDynamicState(const VkDynamicState deviceEnum, const VkDynamicState pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkDynamicState(deviceEnum)
+                    << "; pipeline data value: " << string_VkDynamicState(pipelineEnum);
+        }
+    }
+
+    void validate_VkDiscardRectangleModeEXT(const VkDiscardRectangleModeEXT deviceEnum,
+                                            const VkDiscardRectangleModeEXT pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkDiscardRectangleModeEXT(deviceEnum)
+                    << "; pipeline data value: " << string_VkDiscardRectangleModeEXT(pipelineEnum);
+        }
+    }
+
+    void validate_VkFragmentShadingRateCombinerOpKHR(const VkFragmentShadingRateCombinerOpKHR deviceEnum,
+                                                     const VkFragmentShadingRateCombinerOpKHR pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkFragmentShadingRateCombinerOpKHR(deviceEnum)
+                    << "; pipeline data value: " << string_VkFragmentShadingRateCombinerOpKHR(pipelineEnum);
+        }
+    }
+
+    void validate_VkSamplerYcbcrModelConversion(const VkSamplerYcbcrModelConversion deviceEnum,
+                                                const VkSamplerYcbcrModelConversion pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkSamplerYcbcrModelConversion(deviceEnum)
+                    << "; pipeline data value: " << string_VkSamplerYcbcrModelConversion(pipelineEnum);
+        }
+    }
+
+    void validate_VkSamplerYcbcrRange(const VkSamplerYcbcrRange deviceEnum, const VkSamplerYcbcrRange pipelineEnum,
+                                      const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkSamplerYcbcrRange(deviceEnum)
+                    << "; pipeline data value: " << string_VkSamplerYcbcrRange(pipelineEnum);
+        }
+    }
+
+    void validate_VkComponentSwizzle(const VkComponentSwizzle deviceEnum, const VkComponentSwizzle pipelineEnum,
+                                     const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkComponentSwizzle(deviceEnum)
+                    << "; pipeline data value: " << string_VkComponentSwizzle(pipelineEnum);
+        }
+    }
+
+    void validate_VkChromaLocation(const VkChromaLocation deviceEnum, const VkChromaLocation pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkChromaLocation(deviceEnum)
+                    << "; pipeline data value: " << string_VkChromaLocation(pipelineEnum);
+        }
+    }
+
+    void validate_VkFilter(const VkFilter deviceEnum, const VkFilter pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkFilter(deviceEnum)
+                    << "; pipeline data value: " << string_VkFilter(pipelineEnum);
+        }
+    }
+
+    void validate_VkSamplerMipmapMode(const VkSamplerMipmapMode deviceEnum, const VkSamplerMipmapMode pipelineEnum,
+                                      const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkSamplerMipmapMode(deviceEnum)
+                    << "; pipeline data value: " << string_VkSamplerMipmapMode(pipelineEnum);
+        }
+    }
+
+    void validate_VkSamplerAddressMode(const VkSamplerAddressMode deviceEnum, const VkSamplerAddressMode pipelineEnum,
+                                       const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkSamplerAddressMode(deviceEnum)
+                    << "; pipeline data value: " << string_VkSamplerAddressMode(pipelineEnum);
+        }
+    }
+
+    void validate_VkBorderColor(const VkBorderColor deviceEnum, const VkBorderColor pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkBorderColor(deviceEnum)
+                    << "; pipeline data value: " << string_VkBorderColor(pipelineEnum);
+        }
+    }
+
+    void validate_VkSamplerReductionMode(const VkSamplerReductionMode deviceEnum, const VkSamplerReductionMode pipelineEnum,
+                                         const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkSamplerReductionMode(deviceEnum)
+                    << "; pipeline data value: " << string_VkSamplerReductionMode(pipelineEnum);
+        }
+    }
+
+    void validate_VkDescriptorType(const VkDescriptorType deviceEnum, const VkDescriptorType pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkDescriptorType(deviceEnum)
+                    << "; pipeline data value: " << string_VkDescriptorType(pipelineEnum);
+        }
+    }
+
+    void validate_VkAttachmentLoadOp(const VkAttachmentLoadOp deviceEnum, const VkAttachmentLoadOp pipelineEnum,
+                                     const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkAttachmentLoadOp(deviceEnum)
+                    << "; pipeline data value: " << string_VkAttachmentLoadOp(pipelineEnum);
+        }
+    }
+
+    void validate_VkAttachmentStoreOp(const VkAttachmentStoreOp deviceEnum, const VkAttachmentStoreOp pipelineEnum,
+                                      const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkAttachmentStoreOp(deviceEnum)
+                    << "; pipeline data value: " << string_VkAttachmentStoreOp(pipelineEnum);
+        }
+    }
+
+    void validate_VkImageLayout(const VkImageLayout deviceEnum, const VkImageLayout pipelineEnum, const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkImageLayout(deviceEnum)
+                    << "; pipeline data value: " << string_VkImageLayout(pipelineEnum);
+        }
+    }
+
+    void validate_VkPipelineBindPoint(const VkPipelineBindPoint deviceEnum, const VkPipelineBindPoint pipelineEnum,
+                                      const LocationScope&) {
+        if (deviceEnum != pipelineEnum) {
+            Error() << "Enum value mismatch; API value: " << string_VkPipelineBindPoint(deviceEnum)
+                    << "; pipeline data value: " << string_VkPipelineBindPoint(pipelineEnum);
+        }
+    }
+
+    void validate_VkPipelineCreateFlags(const VkPipelineCreateFlags deviceFlags, const VkPipelineCreateFlags pipelineFlags,
+                                        const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineShaderStageCreateFlags(const VkPipelineShaderStageCreateFlags deviceFlags,
+                                                   const VkPipelineShaderStageCreateFlags pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineVertexInputStateCreateFlags(const VkPipelineVertexInputStateCreateFlags deviceFlags,
+                                                        const VkPipelineVertexInputStateCreateFlags pipelineFlags,
+                                                        const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineInputAssemblyStateCreateFlags(const VkPipelineInputAssemblyStateCreateFlags deviceFlags,
+                                                          const VkPipelineInputAssemblyStateCreateFlags pipelineFlags,
+                                                          const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineTessellationStateCreateFlags(const VkPipelineTessellationStateCreateFlags deviceFlags,
+                                                         const VkPipelineTessellationStateCreateFlags pipelineFlags,
+                                                         const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineViewportStateCreateFlags(const VkPipelineViewportStateCreateFlags deviceFlags,
+                                                     const VkPipelineViewportStateCreateFlags pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineRasterizationStateCreateFlags(const VkPipelineRasterizationStateCreateFlags deviceFlags,
+                                                          const VkPipelineRasterizationStateCreateFlags pipelineFlags,
+                                                          const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkCullModeFlags(const VkCullModeFlags deviceFlags, const VkCullModeFlags pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineRasterizationConservativeStateCreateFlagsEXT(
+        const VkPipelineRasterizationConservativeStateCreateFlagsEXT deviceFlags,
+        const VkPipelineRasterizationConservativeStateCreateFlagsEXT pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineRasterizationDepthClipStateCreateFlagsEXT(
+        const VkPipelineRasterizationDepthClipStateCreateFlagsEXT deviceFlags,
+        const VkPipelineRasterizationDepthClipStateCreateFlagsEXT pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineMultisampleStateCreateFlags(const VkPipelineMultisampleStateCreateFlags deviceFlags,
+                                                        const VkPipelineMultisampleStateCreateFlags pipelineFlags,
+                                                        const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineDepthStencilStateCreateFlags(const VkPipelineDepthStencilStateCreateFlags deviceFlags,
+                                                         const VkPipelineDepthStencilStateCreateFlags pipelineFlags,
+                                                         const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineColorBlendStateCreateFlags(const VkPipelineColorBlendStateCreateFlags deviceFlags,
+                                                       const VkPipelineColorBlendStateCreateFlags pipelineFlags,
+                                                       const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkColorComponentFlags(const VkColorComponentFlags deviceFlags, const VkColorComponentFlags pipelineFlags,
+                                        const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineDynamicStateCreateFlags(const VkPipelineDynamicStateCreateFlags deviceFlags,
+                                                    const VkPipelineDynamicStateCreateFlags pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineCreateFlags2(const VkPipelineCreateFlags2 deviceFlags, const VkPipelineCreateFlags2 pipelineFlags,
+                                         const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineCreationFeedbackFlags(const VkPipelineCreationFeedbackFlags deviceFlags,
+                                                  const VkPipelineCreationFeedbackFlags pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineDiscardRectangleStateCreateFlagsEXT(const VkPipelineDiscardRectangleStateCreateFlagsEXT deviceFlags,
+                                                                const VkPipelineDiscardRectangleStateCreateFlagsEXT pipelineFlags,
+                                                                const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkSamplerCreateFlags(const VkSamplerCreateFlags deviceFlags, const VkSamplerCreateFlags pipelineFlags,
+                                       const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkDescriptorSetLayoutCreateFlags(const VkDescriptorSetLayoutCreateFlags deviceFlags,
+                                                   const VkDescriptorSetLayoutCreateFlags pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkShaderStageFlags(const VkShaderStageFlags deviceFlags, const VkShaderStageFlags pipelineFlags,
+                                     const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkDescriptorBindingFlags(const VkDescriptorBindingFlags deviceFlags, const VkDescriptorBindingFlags pipelineFlags,
+                                           const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineLayoutCreateFlags(const VkPipelineLayoutCreateFlags deviceFlags,
+                                              const VkPipelineLayoutCreateFlags pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkRenderPassCreateFlags(const VkRenderPassCreateFlags deviceFlags, const VkRenderPassCreateFlags pipelineFlags,
+                                          const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkAttachmentDescriptionFlags(const VkAttachmentDescriptionFlags deviceFlags,
+                                               const VkAttachmentDescriptionFlags pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkSubpassDescriptionFlags(const VkSubpassDescriptionFlags deviceFlags,
+                                            const VkSubpassDescriptionFlags pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineStageFlags(const VkPipelineStageFlags deviceFlags, const VkPipelineStageFlags pipelineFlags,
+                                       const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkAccessFlags(const VkAccessFlags deviceFlags, const VkAccessFlags pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkDependencyFlags(const VkDependencyFlags deviceFlags, const VkDependencyFlags pipelineFlags,
+                                    const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkImageAspectFlags(const VkImageAspectFlags deviceFlags, const VkImageAspectFlags pipelineFlags,
+                                     const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkPipelineStageFlags2(const VkPipelineStageFlags2 deviceFlags, const VkPipelineStageFlags2 pipelineFlags,
+                                        const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkAccessFlags2(const VkAccessFlags2 deviceFlags, const VkAccessFlags2 pipelineFlags, const LocationScope&) {
+        if (deviceFlags != pipelineFlags) {
+            Error() << "Flag value mismatch";
+        }
+    }
+
+    void validate_VkShaderModule(const VkShaderModule deviceHandle, const VkShaderModule pipelineHandle, const LocationScope&) {
+        if (referred_object_create_info_validation_enabled_ && pipelineHandle != VK_NULL_HANDLE) {
+            Error() << "Unable to validate handle: VkShaderModule";
+        }
+    }
+
+    void validate_VkPipelineLayout(const VkPipelineLayout deviceHandle, const VkPipelineLayout pipelineHandle,
+                                   const LocationScope&) {
+        if (referred_object_create_info_validation_enabled_ && pipelineHandle != VK_NULL_HANDLE) {
+            Error() << "Unable to validate handle: VkPipelineLayout";
+        }
+    }
+
+    void validate_VkRenderPass(const VkRenderPass deviceHandle, const VkRenderPass pipelineHandle, const LocationScope&) {
+        if (referred_object_create_info_validation_enabled_ && pipelineHandle != VK_NULL_HANDLE) {
+            Error() << "Unable to validate handle: VkRenderPass";
+        }
+    }
+
+    void validate_VkPipeline(const VkPipeline deviceHandle, const VkPipeline pipelineHandle, const LocationScope&) {
+        if (referred_object_create_info_validation_enabled_ && pipelineHandle != VK_NULL_HANDLE) {
+            Error() << "Unable to validate handle: VkPipeline";
+        }
+    }
+
+    void validate_VkSamplerYcbcrConversion(const VkSamplerYcbcrConversion deviceHandle,
+                                           const VkSamplerYcbcrConversion pipelineHandle, const LocationScope&) {
+        if (referred_object_create_info_validation_enabled_ && pipelineHandle != VK_NULL_HANDLE) {
+            Error() << "Unable to validate handle: VkSamplerYcbcrConversion";
+        }
+    }
+
+    void validate_VkSampler(const VkSampler deviceHandle, const VkSampler pipelineHandle, const LocationScope&) {
+        if (referred_object_create_info_validation_enabled_ && pipelineHandle != VK_NULL_HANDLE) {
+            Error() << "Unable to validate handle: VkSampler";
+        }
+    }
+
+    void validate_VkDescriptorSetLayout(const VkDescriptorSetLayout deviceHandle, const VkDescriptorSetLayout pipelineHandle,
+                                        const LocationScope&) {
+        if (referred_object_create_info_validation_enabled_ && pipelineHandle != VK_NULL_HANDLE) {
+            Error() << "Unable to validate handle: VkDescriptorSetLayout";
+        }
+    }
+
+    void validate_VkSpecializationMapEntry_contents(const VkSpecializationMapEntry& deviceStruct,
+                                                    const VkSpecializationMapEntry& pipelineStruct, const LocationScope& l) {
+        validate_uint32_t(deviceStruct.constantID, pipelineStruct.constantID, CreateScope("constantID"));
+        validate_uint32_t(deviceStruct.offset, pipelineStruct.offset, CreateScope("offset"));
+        validate_size_t(deviceStruct.size, pipelineStruct.size, CreateScope("size"));
+    }
+
+    void validate_VkSpecializationMapEntry_contents(const VkSpecializationMapEntry* deviceStruct,
+                                                    const VkSpecializationMapEntry* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSpecializationMapEntry_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkSpecializationInfo_contents(const VkSpecializationInfo& deviceStruct,
+                                                const VkSpecializationInfo& pipelineStruct, const LocationScope& l) {
+        validate_uint32_t(deviceStruct.mapEntryCount, pipelineStruct.mapEntryCount, CreateScope("mapEntryCount"));
+        {
+            if (deviceStruct.pMapEntries != nullptr && pipelineStruct.pMapEntries != nullptr) {
+                size_t minCount = std::min(deviceStruct.mapEntryCount, pipelineStruct.mapEntryCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkSpecializationMapEntry_contents(deviceStruct.pMapEntries[i], pipelineStruct.pMapEntries[i],
+                                                               CreateScope("pMapEntries"));
+                }
+            }
+        }
+        validate_size_t(deviceStruct.dataSize, pipelineStruct.dataSize, CreateScope("dataSize"));
+        if (deviceStruct.pData != nullptr && pipelineStruct.pData != nullptr) {
+            size_t minDataSize = std::min(deviceStruct.dataSize, pipelineStruct.dataSize);
+            if (memcmp(deviceStruct.pData, pipelineStruct.pData, minDataSize) != 0) {
+                Error() << "Binary data mismatch";
+            }
+        }
+    }
+
+    void validate_VkSpecializationInfo_contents(const VkSpecializationInfo* deviceStruct,
+                                                const VkSpecializationInfo* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSpecializationInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineShaderStageCreateInfo_contents(const VkPipelineShaderStageCreateInfo& deviceStruct,
+                                                           const VkPipelineShaderStageCreateInfo& pipelineStruct,
+                                                           const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineShaderStageCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        if (deviceStruct.stage != pipelineStruct.stage) {
+            Error() << "Data mismatch in VkPipelineShaderStageCreateInfo.stage";
+        }
+        validate_VkShaderModule(deviceStruct.module, pipelineStruct.module, CreateScope("module"));
+        if (deviceStruct.pName != nullptr && pipelineStruct.pName != nullptr) {
+            if (strcmp(deviceStruct.pName, pipelineStruct.pName) != 0) {
+                Error() << "String value mismatch in VkPipelineShaderStageCreateInfo.pName";
+            }
+        }
+
+        if (deviceStruct.pSpecializationInfo != nullptr && pipelineStruct.pSpecializationInfo != nullptr) {
+            validate_VkSpecializationInfo_contents(*deviceStruct.pSpecializationInfo, *pipelineStruct.pSpecializationInfo,
+                                                   CreateScope("pSpecializationInfo"));
+        }
+    }
+
+    void validate_VkPipelineShaderStageCreateInfo_contents(const VkPipelineShaderStageCreateInfo* deviceStruct,
+                                                           const VkPipelineShaderStageCreateInfo* pipelineStruct,
+                                                           const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineShaderStageCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkDebugUtilsObjectNameInfoEXT_contents(const VkDebugUtilsObjectNameInfoEXT& deviceStruct,
+                                                         const VkDebugUtilsObjectNameInfoEXT& pipelineStruct,
+                                                         const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkObjectType(deviceStruct.objectType, pipelineStruct.objectType, CreateScope("objectType"));
+        validate_uint64_t(deviceStruct.objectHandle, pipelineStruct.objectHandle, CreateScope("objectHandle"));
+        if (deviceStruct.pObjectName != nullptr && pipelineStruct.pObjectName != nullptr) {
+            if (strcmp(deviceStruct.pObjectName, pipelineStruct.pObjectName) != 0) {
+                Error() << "String value mismatch in VkDebugUtilsObjectNameInfoEXT.pObjectName";
+            }
+        } else if (deviceStruct.pObjectName == nullptr && pipelineStruct.pObjectName != nullptr) {
+            Error() << "pObjectName is null in device create info";
+        } else if (deviceStruct.pObjectName != nullptr && pipelineStruct.pObjectName == nullptr) {
+            Error() << "pObjectName is null in pipeline info";
+        }
+    }
+
+    void validate_VkDebugUtilsObjectNameInfoEXT_contents(const VkDebugUtilsObjectNameInfoEXT* deviceStruct,
+                                                         const VkDebugUtilsObjectNameInfoEXT* pipelineStruct,
+                                                         const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkDebugUtilsObjectNameInfoEXT_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineRobustnessCreateInfo_contents(const VkPipelineRobustnessCreateInfo& deviceStruct,
+                                                          const VkPipelineRobustnessCreateInfo& pipelineStruct,
+                                                          const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineRobustnessBufferBehavior(deviceStruct.storageBuffers, pipelineStruct.storageBuffers,
+                                                    CreateScope("storageBuffers"));
+        validate_VkPipelineRobustnessBufferBehavior(deviceStruct.uniformBuffers, pipelineStruct.uniformBuffers,
+                                                    CreateScope("uniformBuffers"));
+        validate_VkPipelineRobustnessBufferBehavior(deviceStruct.vertexInputs, pipelineStruct.vertexInputs,
+                                                    CreateScope("vertexInputs"));
+        validate_VkPipelineRobustnessImageBehavior(deviceStruct.images, pipelineStruct.images, CreateScope("images"));
+    }
+
+    void validate_VkPipelineRobustnessCreateInfo_contents(const VkPipelineRobustnessCreateInfo* deviceStruct,
+                                                          const VkPipelineRobustnessCreateInfo* pipelineStruct,
+                                                          const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineRobustnessCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineShaderStageRequiredSubgroupSizeCreateInfo_contents(
+        const VkPipelineShaderStageRequiredSubgroupSizeCreateInfo& deviceStruct,
+        const VkPipelineShaderStageRequiredSubgroupSizeCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint32_t(deviceStruct.requiredSubgroupSize, pipelineStruct.requiredSubgroupSize,
+                          CreateScope("requiredSubgroupSize"));
+    }
+
+    void validate_VkPipelineShaderStageRequiredSubgroupSizeCreateInfo_contents(
+        const VkPipelineShaderStageRequiredSubgroupSizeCreateInfo* deviceStruct,
+        const VkPipelineShaderStageRequiredSubgroupSizeCreateInfo* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineShaderStageRequiredSubgroupSizeCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkValidationFeaturesEXT_contents(const VkValidationFeaturesEXT& deviceStruct,
+                                                   const VkValidationFeaturesEXT& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint32_t(deviceStruct.enabledValidationFeatureCount, pipelineStruct.enabledValidationFeatureCount,
+                          CreateScope("enabledValidationFeatureCount"));
+        {
+            if (deviceStruct.pEnabledValidationFeatures != nullptr && pipelineStruct.pEnabledValidationFeatures != nullptr) {
+                size_t minCount =
+                    std::min(deviceStruct.enabledValidationFeatureCount, pipelineStruct.enabledValidationFeatureCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkValidationFeatureEnableEXT(deviceStruct.pEnabledValidationFeatures[i],
+                                                          pipelineStruct.pEnabledValidationFeatures[i],
+                                                          CreateScope("pEnabledValidationFeatures"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.disabledValidationFeatureCount, pipelineStruct.disabledValidationFeatureCount,
+                          CreateScope("disabledValidationFeatureCount"));
+        {
+            if (deviceStruct.pDisabledValidationFeatures != nullptr && pipelineStruct.pDisabledValidationFeatures != nullptr) {
+                size_t minCount =
+                    std::min(deviceStruct.disabledValidationFeatureCount, pipelineStruct.disabledValidationFeatureCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkValidationFeatureDisableEXT(deviceStruct.pDisabledValidationFeatures[i],
+                                                           pipelineStruct.pDisabledValidationFeatures[i],
+                                                           CreateScope("pDisabledValidationFeatures"));
+                }
+            }
+        }
+    }
+
+    void validate_VkValidationFeaturesEXT_contents(const VkValidationFeaturesEXT* deviceStruct,
+                                                   const VkValidationFeaturesEXT* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkValidationFeaturesEXT_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkVertexInputBindingDescription_contents(const VkVertexInputBindingDescription& deviceStruct,
+                                                           const VkVertexInputBindingDescription& pipelineStruct,
+                                                           const LocationScope& l) {
+        validate_uint32_t(deviceStruct.binding, pipelineStruct.binding, CreateScope("binding"));
+        validate_uint32_t(deviceStruct.stride, pipelineStruct.stride, CreateScope("stride"));
+        validate_VkVertexInputRate(deviceStruct.inputRate, pipelineStruct.inputRate, CreateScope("inputRate"));
+    }
+
+    void validate_VkVertexInputBindingDescription_contents(const VkVertexInputBindingDescription* deviceStruct,
+                                                           const VkVertexInputBindingDescription* pipelineStruct,
+                                                           const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkVertexInputBindingDescription_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkVertexInputAttributeDescription_contents(const VkVertexInputAttributeDescription& deviceStruct,
+                                                             const VkVertexInputAttributeDescription& pipelineStruct,
+                                                             const LocationScope& l) {
+        validate_uint32_t(deviceStruct.location, pipelineStruct.location, CreateScope("location"));
+        validate_uint32_t(deviceStruct.binding, pipelineStruct.binding, CreateScope("binding"));
+        validate_VkFormat(deviceStruct.format, pipelineStruct.format, CreateScope("format"));
+        validate_uint32_t(deviceStruct.offset, pipelineStruct.offset, CreateScope("offset"));
+    }
+
+    void validate_VkVertexInputAttributeDescription_contents(const VkVertexInputAttributeDescription* deviceStruct,
+                                                             const VkVertexInputAttributeDescription* pipelineStruct,
+                                                             const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkVertexInputAttributeDescription_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineVertexInputStateCreateInfo_contents(const VkPipelineVertexInputStateCreateInfo& deviceStruct,
+                                                                const VkPipelineVertexInputStateCreateInfo& pipelineStruct,
+                                                                const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineVertexInputStateCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_uint32_t(deviceStruct.vertexBindingDescriptionCount, pipelineStruct.vertexBindingDescriptionCount,
+                          CreateScope("vertexBindingDescriptionCount"));
+        {
+            if (deviceStruct.pVertexBindingDescriptions != nullptr && pipelineStruct.pVertexBindingDescriptions != nullptr) {
+                size_t minCount =
+                    std::min(deviceStruct.vertexBindingDescriptionCount, pipelineStruct.vertexBindingDescriptionCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkVertexInputBindingDescription_contents(deviceStruct.pVertexBindingDescriptions[i],
+                                                                      pipelineStruct.pVertexBindingDescriptions[i],
+                                                                      CreateScope("pVertexBindingDescriptions"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.vertexAttributeDescriptionCount, pipelineStruct.vertexAttributeDescriptionCount,
+                          CreateScope("vertexAttributeDescriptionCount"));
+        {
+            if (deviceStruct.pVertexAttributeDescriptions != nullptr && pipelineStruct.pVertexAttributeDescriptions != nullptr) {
+                size_t minCount =
+                    std::min(deviceStruct.vertexAttributeDescriptionCount, pipelineStruct.vertexAttributeDescriptionCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkVertexInputAttributeDescription_contents(deviceStruct.pVertexAttributeDescriptions[i],
+                                                                        pipelineStruct.pVertexAttributeDescriptions[i],
+                                                                        CreateScope("pVertexAttributeDescriptions"));
+                }
+            }
+        }
+    }
+
+    void validate_VkPipelineVertexInputStateCreateInfo_contents(const VkPipelineVertexInputStateCreateInfo* deviceStruct,
+                                                                const VkPipelineVertexInputStateCreateInfo* pipelineStruct,
+                                                                const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineVertexInputStateCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkVertexInputBindingDivisorDescription_contents(const VkVertexInputBindingDivisorDescription& deviceStruct,
+                                                                  const VkVertexInputBindingDivisorDescription& pipelineStruct,
+                                                                  const LocationScope& l) {
+        validate_uint32_t(deviceStruct.binding, pipelineStruct.binding, CreateScope("binding"));
+        validate_uint32_t(deviceStruct.divisor, pipelineStruct.divisor, CreateScope("divisor"));
+    }
+
+    void validate_VkVertexInputBindingDivisorDescription_contents(const VkVertexInputBindingDivisorDescription* deviceStruct,
+                                                                  const VkVertexInputBindingDivisorDescription* pipelineStruct,
+                                                                  const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkVertexInputBindingDivisorDescription_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineVertexInputDivisorStateCreateInfo_contents(
+        const VkPipelineVertexInputDivisorStateCreateInfo& deviceStruct,
+        const VkPipelineVertexInputDivisorStateCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint32_t(deviceStruct.vertexBindingDivisorCount, pipelineStruct.vertexBindingDivisorCount,
+                          CreateScope("vertexBindingDivisorCount"));
+        {
+            if (deviceStruct.pVertexBindingDivisors != nullptr && pipelineStruct.pVertexBindingDivisors != nullptr) {
+                size_t minCount = std::min(deviceStruct.vertexBindingDivisorCount, pipelineStruct.vertexBindingDivisorCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkVertexInputBindingDivisorDescription_contents(deviceStruct.pVertexBindingDivisors[i],
+                                                                             pipelineStruct.pVertexBindingDivisors[i],
+                                                                             CreateScope("pVertexBindingDivisors"));
+                }
+            }
+        }
+    }
+
+    void validate_VkPipelineVertexInputDivisorStateCreateInfo_contents(
+        const VkPipelineVertexInputDivisorStateCreateInfo* deviceStruct,
+        const VkPipelineVertexInputDivisorStateCreateInfo* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineVertexInputDivisorStateCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineInputAssemblyStateCreateInfo_contents(const VkPipelineInputAssemblyStateCreateInfo& deviceStruct,
+                                                                  const VkPipelineInputAssemblyStateCreateInfo& pipelineStruct,
+                                                                  const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineInputAssemblyStateCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_VkPrimitiveTopology(deviceStruct.topology, pipelineStruct.topology, CreateScope("topology"));
+        validate_VkBool32(deviceStruct.primitiveRestartEnable, pipelineStruct.primitiveRestartEnable,
+                          CreateScope("primitiveRestartEnable"));
+    }
+
+    void validate_VkPipelineInputAssemblyStateCreateInfo_contents(const VkPipelineInputAssemblyStateCreateInfo* deviceStruct,
+                                                                  const VkPipelineInputAssemblyStateCreateInfo* pipelineStruct,
+                                                                  const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineInputAssemblyStateCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineTessellationStateCreateInfo_contents(const VkPipelineTessellationStateCreateInfo& deviceStruct,
+                                                                 const VkPipelineTessellationStateCreateInfo& pipelineStruct,
+                                                                 const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineTessellationStateCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_uint32_t(deviceStruct.patchControlPoints, pipelineStruct.patchControlPoints, CreateScope("patchControlPoints"));
+    }
+
+    void validate_VkPipelineTessellationStateCreateInfo_contents(const VkPipelineTessellationStateCreateInfo* deviceStruct,
+                                                                 const VkPipelineTessellationStateCreateInfo* pipelineStruct,
+                                                                 const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineTessellationStateCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineTessellationDomainOriginStateCreateInfo_contents(
+        const VkPipelineTessellationDomainOriginStateCreateInfo& deviceStruct,
+        const VkPipelineTessellationDomainOriginStateCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkTessellationDomainOrigin(deviceStruct.domainOrigin, pipelineStruct.domainOrigin, CreateScope("domainOrigin"));
+    }
+
+    void validate_VkPipelineTessellationDomainOriginStateCreateInfo_contents(
+        const VkPipelineTessellationDomainOriginStateCreateInfo* deviceStruct,
+        const VkPipelineTessellationDomainOriginStateCreateInfo* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineTessellationDomainOriginStateCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkViewport_contents(const VkViewport& deviceStruct, const VkViewport& pipelineStruct, const LocationScope& l) {
+        validate_float(deviceStruct.x, pipelineStruct.x, CreateScope("x"));
+        validate_float(deviceStruct.y, pipelineStruct.y, CreateScope("y"));
+        validate_float(deviceStruct.width, pipelineStruct.width, CreateScope("width"));
+        validate_float(deviceStruct.height, pipelineStruct.height, CreateScope("height"));
+        validate_float(deviceStruct.minDepth, pipelineStruct.minDepth, CreateScope("minDepth"));
+        validate_float(deviceStruct.maxDepth, pipelineStruct.maxDepth, CreateScope("maxDepth"));
+    }
+
+    void validate_VkViewport_contents(const VkViewport* deviceStruct, const VkViewport* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkViewport_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkOffset2D_contents(const VkOffset2D& deviceStruct, const VkOffset2D& pipelineStruct, const LocationScope& l) {
+        validate_int32_t(deviceStruct.x, pipelineStruct.x, CreateScope("x"));
+        validate_int32_t(deviceStruct.y, pipelineStruct.y, CreateScope("y"));
+    }
+
+    void validate_VkOffset2D_contents(const VkOffset2D* deviceStruct, const VkOffset2D* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkOffset2D_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkExtent2D_contents(const VkExtent2D& deviceStruct, const VkExtent2D& pipelineStruct, const LocationScope& l) {
+        validate_uint32_t(deviceStruct.width, pipelineStruct.width, CreateScope("width"));
+        validate_uint32_t(deviceStruct.height, pipelineStruct.height, CreateScope("height"));
+    }
+
+    void validate_VkExtent2D_contents(const VkExtent2D* deviceStruct, const VkExtent2D* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkExtent2D_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkRect2D_contents(const VkRect2D& deviceStruct, const VkRect2D& pipelineStruct, const LocationScope& l) {
+        validate_VkOffset2D_contents(deviceStruct.offset, pipelineStruct.offset, CreateScope("offset"));
+        validate_VkExtent2D_contents(deviceStruct.extent, pipelineStruct.extent, CreateScope("extent"));
+    }
+
+    void validate_VkRect2D_contents(const VkRect2D* deviceStruct, const VkRect2D* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkRect2D_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineViewportStateCreateInfo_contents(const VkPipelineViewportStateCreateInfo& deviceStruct,
+                                                             const VkPipelineViewportStateCreateInfo& pipelineStruct,
+                                                             const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineViewportStateCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_uint32_t(deviceStruct.viewportCount, pipelineStruct.viewportCount, CreateScope("viewportCount"));
+        {
+            if (deviceStruct.pViewports != nullptr && pipelineStruct.pViewports != nullptr) {
+                size_t minCount = std::min(deviceStruct.viewportCount, pipelineStruct.viewportCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkViewport_contents(deviceStruct.pViewports[i], pipelineStruct.pViewports[i],
+                                                 CreateScope("pViewports"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.scissorCount, pipelineStruct.scissorCount, CreateScope("scissorCount"));
+        {
+            if (deviceStruct.pScissors != nullptr && pipelineStruct.pScissors != nullptr) {
+                size_t minCount = std::min(deviceStruct.scissorCount, pipelineStruct.scissorCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkRect2D_contents(deviceStruct.pScissors[i], pipelineStruct.pScissors[i], CreateScope("pScissors"));
+                }
+            }
+        }
+    }
+
+    void validate_VkPipelineViewportStateCreateInfo_contents(const VkPipelineViewportStateCreateInfo* deviceStruct,
+                                                             const VkPipelineViewportStateCreateInfo* pipelineStruct,
+                                                             const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineViewportStateCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineRasterizationStateCreateInfo_contents(const VkPipelineRasterizationStateCreateInfo& deviceStruct,
+                                                                  const VkPipelineRasterizationStateCreateInfo& pipelineStruct,
+                                                                  const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineRasterizationStateCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_VkBool32(deviceStruct.depthClampEnable, pipelineStruct.depthClampEnable, CreateScope("depthClampEnable"));
+        validate_VkBool32(deviceStruct.rasterizerDiscardEnable, pipelineStruct.rasterizerDiscardEnable,
+                          CreateScope("rasterizerDiscardEnable"));
+        validate_VkPolygonMode(deviceStruct.polygonMode, pipelineStruct.polygonMode, CreateScope("polygonMode"));
+        validate_VkCullModeFlags(deviceStruct.cullMode, pipelineStruct.cullMode, CreateScope("cullMode"));
+        validate_VkFrontFace(deviceStruct.frontFace, pipelineStruct.frontFace, CreateScope("frontFace"));
+        validate_VkBool32(deviceStruct.depthBiasEnable, pipelineStruct.depthBiasEnable, CreateScope("depthBiasEnable"));
+        validate_float(deviceStruct.depthBiasConstantFactor, pipelineStruct.depthBiasConstantFactor,
+                       CreateScope("depthBiasConstantFactor"));
+        validate_float(deviceStruct.depthBiasClamp, pipelineStruct.depthBiasClamp, CreateScope("depthBiasClamp"));
+        validate_float(deviceStruct.depthBiasSlopeFactor, pipelineStruct.depthBiasSlopeFactor, CreateScope("depthBiasSlopeFactor"));
+        validate_float(deviceStruct.lineWidth, pipelineStruct.lineWidth, CreateScope("lineWidth"));
+    }
+
+    void validate_VkPipelineRasterizationStateCreateInfo_contents(const VkPipelineRasterizationStateCreateInfo* deviceStruct,
+                                                                  const VkPipelineRasterizationStateCreateInfo* pipelineStruct,
+                                                                  const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineRasterizationStateCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineRasterizationConservativeStateCreateInfoEXT_contents(
+        const VkPipelineRasterizationConservativeStateCreateInfoEXT& deviceStruct,
+        const VkPipelineRasterizationConservativeStateCreateInfoEXT& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineRasterizationConservativeStateCreateFlagsEXT(deviceStruct.flags, pipelineStruct.flags,
+                                                                        CreateScope("flags"));
+        validate_VkConservativeRasterizationModeEXT(deviceStruct.conservativeRasterizationMode,
+                                                    pipelineStruct.conservativeRasterizationMode,
+                                                    CreateScope("conservativeRasterizationMode"));
+        validate_float(deviceStruct.extraPrimitiveOverestimationSize, pipelineStruct.extraPrimitiveOverestimationSize,
+                       CreateScope("extraPrimitiveOverestimationSize"));
+    }
+
+    void validate_VkPipelineRasterizationConservativeStateCreateInfoEXT_contents(
+        const VkPipelineRasterizationConservativeStateCreateInfoEXT* deviceStruct,
+        const VkPipelineRasterizationConservativeStateCreateInfoEXT* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineRasterizationConservativeStateCreateInfoEXT_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineRasterizationDepthClipStateCreateInfoEXT_contents(
+        const VkPipelineRasterizationDepthClipStateCreateInfoEXT& deviceStruct,
+        const VkPipelineRasterizationDepthClipStateCreateInfoEXT& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineRasterizationDepthClipStateCreateFlagsEXT(deviceStruct.flags, pipelineStruct.flags,
+                                                                     CreateScope("flags"));
+        validate_VkBool32(deviceStruct.depthClipEnable, pipelineStruct.depthClipEnable, CreateScope("depthClipEnable"));
+    }
+
+    void validate_VkPipelineRasterizationDepthClipStateCreateInfoEXT_contents(
+        const VkPipelineRasterizationDepthClipStateCreateInfoEXT* deviceStruct,
+        const VkPipelineRasterizationDepthClipStateCreateInfoEXT* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineRasterizationDepthClipStateCreateInfoEXT_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineRasterizationLineStateCreateInfo_contents(
+        const VkPipelineRasterizationLineStateCreateInfo& deviceStruct,
+        const VkPipelineRasterizationLineStateCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkLineRasterizationMode(deviceStruct.lineRasterizationMode, pipelineStruct.lineRasterizationMode,
+                                         CreateScope("lineRasterizationMode"));
+        validate_VkBool32(deviceStruct.stippledLineEnable, pipelineStruct.stippledLineEnable, CreateScope("stippledLineEnable"));
+        validate_uint32_t(deviceStruct.lineStippleFactor, pipelineStruct.lineStippleFactor, CreateScope("lineStippleFactor"));
+        validate_uint16_t(deviceStruct.lineStipplePattern, pipelineStruct.lineStipplePattern, CreateScope("lineStipplePattern"));
+    }
+
+    void validate_VkPipelineRasterizationLineStateCreateInfo_contents(
+        const VkPipelineRasterizationLineStateCreateInfo* deviceStruct,
+        const VkPipelineRasterizationLineStateCreateInfo* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineRasterizationLineStateCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineMultisampleStateCreateInfo_contents(const VkPipelineMultisampleStateCreateInfo& deviceStruct,
+                                                                const VkPipelineMultisampleStateCreateInfo& pipelineStruct,
+                                                                const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineMultisampleStateCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        if (deviceStruct.rasterizationSamples != pipelineStruct.rasterizationSamples) {
+            Error() << "Data mismatch in VkPipelineMultisampleStateCreateInfo.rasterizationSamples";
+        }
+        validate_VkBool32(deviceStruct.sampleShadingEnable, pipelineStruct.sampleShadingEnable, CreateScope("sampleShadingEnable"));
+        validate_float(deviceStruct.minSampleShading, pipelineStruct.minSampleShading, CreateScope("minSampleShading"));
+        {
+            if (deviceStruct.pSampleMask != nullptr && pipelineStruct.pSampleMask != nullptr) {
+                size_t minCount = std::min(size_t((deviceStruct.rasterizationSamples + 31) / 32),
+                                           size_t((pipelineStruct.rasterizationSamples + 31) / 32));
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkSampleMask(deviceStruct.pSampleMask[i], pipelineStruct.pSampleMask[i], CreateScope("pSampleMask"));
+                }
+            }
+        }
+        validate_VkBool32(deviceStruct.alphaToCoverageEnable, pipelineStruct.alphaToCoverageEnable,
+                          CreateScope("alphaToCoverageEnable"));
+        validate_VkBool32(deviceStruct.alphaToOneEnable, pipelineStruct.alphaToOneEnable, CreateScope("alphaToOneEnable"));
+    }
+
+    void validate_VkPipelineMultisampleStateCreateInfo_contents(const VkPipelineMultisampleStateCreateInfo* deviceStruct,
+                                                                const VkPipelineMultisampleStateCreateInfo* pipelineStruct,
+                                                                const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineMultisampleStateCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkSampleLocationEXT_contents(const VkSampleLocationEXT& deviceStruct, const VkSampleLocationEXT& pipelineStruct,
+                                               const LocationScope& l) {
+        validate_float(deviceStruct.x, pipelineStruct.x, CreateScope("x"));
+        validate_float(deviceStruct.y, pipelineStruct.y, CreateScope("y"));
+    }
+
+    void validate_VkSampleLocationEXT_contents(const VkSampleLocationEXT* deviceStruct, const VkSampleLocationEXT* pipelineStruct,
+                                               const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSampleLocationEXT_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkSampleLocationsInfoEXT_contents(const VkSampleLocationsInfoEXT& deviceStruct,
+                                                    const VkSampleLocationsInfoEXT& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        if (deviceStruct.sampleLocationsPerPixel != pipelineStruct.sampleLocationsPerPixel) {
+            Error() << "Data mismatch in VkSampleLocationsInfoEXT.sampleLocationsPerPixel";
+        }
+        validate_VkExtent2D_contents(deviceStruct.sampleLocationGridSize, pipelineStruct.sampleLocationGridSize,
+                                     CreateScope("sampleLocationGridSize"));
+        validate_uint32_t(deviceStruct.sampleLocationsCount, pipelineStruct.sampleLocationsCount,
+                          CreateScope("sampleLocationsCount"));
+        {
+            if (deviceStruct.pSampleLocations != nullptr && pipelineStruct.pSampleLocations != nullptr) {
+                size_t minCount = std::min(deviceStruct.sampleLocationsCount, pipelineStruct.sampleLocationsCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkSampleLocationEXT_contents(deviceStruct.pSampleLocations[i], pipelineStruct.pSampleLocations[i],
+                                                          CreateScope("pSampleLocations"));
+                }
+            }
+        }
+    }
+
+    void validate_VkSampleLocationsInfoEXT_contents(const VkSampleLocationsInfoEXT* deviceStruct,
+                                                    const VkSampleLocationsInfoEXT* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSampleLocationsInfoEXT_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineSampleLocationsStateCreateInfoEXT_contents(
+        const VkPipelineSampleLocationsStateCreateInfoEXT& deviceStruct,
+        const VkPipelineSampleLocationsStateCreateInfoEXT& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkBool32(deviceStruct.sampleLocationsEnable, pipelineStruct.sampleLocationsEnable,
+                          CreateScope("sampleLocationsEnable"));
+        validate_VkSampleLocationsInfoEXT(deviceStruct.sampleLocationsInfo, pipelineStruct.sampleLocationsInfo,
+                                          CreateScope("sampleLocationsInfo"));
+    }
+
+    void validate_VkPipelineSampleLocationsStateCreateInfoEXT_contents(
+        const VkPipelineSampleLocationsStateCreateInfoEXT* deviceStruct,
+        const VkPipelineSampleLocationsStateCreateInfoEXT* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineSampleLocationsStateCreateInfoEXT_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkStencilOpState_contents(const VkStencilOpState& deviceStruct, const VkStencilOpState& pipelineStruct,
+                                            const LocationScope& l) {
+        validate_VkStencilOp(deviceStruct.failOp, pipelineStruct.failOp, CreateScope("failOp"));
+        validate_VkStencilOp(deviceStruct.passOp, pipelineStruct.passOp, CreateScope("passOp"));
+        validate_VkStencilOp(deviceStruct.depthFailOp, pipelineStruct.depthFailOp, CreateScope("depthFailOp"));
+        validate_VkCompareOp(deviceStruct.compareOp, pipelineStruct.compareOp, CreateScope("compareOp"));
+        validate_uint32_t(deviceStruct.compareMask, pipelineStruct.compareMask, CreateScope("compareMask"));
+        validate_uint32_t(deviceStruct.writeMask, pipelineStruct.writeMask, CreateScope("writeMask"));
+        validate_uint32_t(deviceStruct.reference, pipelineStruct.reference, CreateScope("reference"));
+    }
+
+    void validate_VkStencilOpState_contents(const VkStencilOpState* deviceStruct, const VkStencilOpState* pipelineStruct,
+                                            const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkStencilOpState_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineDepthStencilStateCreateInfo_contents(const VkPipelineDepthStencilStateCreateInfo& deviceStruct,
+                                                                 const VkPipelineDepthStencilStateCreateInfo& pipelineStruct,
+                                                                 const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineDepthStencilStateCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_VkBool32(deviceStruct.depthTestEnable, pipelineStruct.depthTestEnable, CreateScope("depthTestEnable"));
+        validate_VkBool32(deviceStruct.depthWriteEnable, pipelineStruct.depthWriteEnable, CreateScope("depthWriteEnable"));
+        validate_VkCompareOp(deviceStruct.depthCompareOp, pipelineStruct.depthCompareOp, CreateScope("depthCompareOp"));
+        validate_VkBool32(deviceStruct.depthBoundsTestEnable, pipelineStruct.depthBoundsTestEnable,
+                          CreateScope("depthBoundsTestEnable"));
+        validate_VkBool32(deviceStruct.stencilTestEnable, pipelineStruct.stencilTestEnable, CreateScope("stencilTestEnable"));
+        validate_VkStencilOpState_contents(deviceStruct.front, pipelineStruct.front, CreateScope("front"));
+        validate_VkStencilOpState_contents(deviceStruct.back, pipelineStruct.back, CreateScope("back"));
+        validate_float(deviceStruct.minDepthBounds, pipelineStruct.minDepthBounds, CreateScope("minDepthBounds"));
+        validate_float(deviceStruct.maxDepthBounds, pipelineStruct.maxDepthBounds, CreateScope("maxDepthBounds"));
+    }
+
+    void validate_VkPipelineDepthStencilStateCreateInfo_contents(const VkPipelineDepthStencilStateCreateInfo* deviceStruct,
+                                                                 const VkPipelineDepthStencilStateCreateInfo* pipelineStruct,
+                                                                 const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineDepthStencilStateCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineColorBlendAttachmentState_contents(const VkPipelineColorBlendAttachmentState& deviceStruct,
+                                                               const VkPipelineColorBlendAttachmentState& pipelineStruct,
+                                                               const LocationScope& l) {
+        validate_VkBool32(deviceStruct.blendEnable, pipelineStruct.blendEnable, CreateScope("blendEnable"));
+        validate_VkBlendFactor(deviceStruct.srcColorBlendFactor, pipelineStruct.srcColorBlendFactor,
+                               CreateScope("srcColorBlendFactor"));
+        validate_VkBlendFactor(deviceStruct.dstColorBlendFactor, pipelineStruct.dstColorBlendFactor,
+                               CreateScope("dstColorBlendFactor"));
+        validate_VkBlendOp(deviceStruct.colorBlendOp, pipelineStruct.colorBlendOp, CreateScope("colorBlendOp"));
+        validate_VkBlendFactor(deviceStruct.srcAlphaBlendFactor, pipelineStruct.srcAlphaBlendFactor,
+                               CreateScope("srcAlphaBlendFactor"));
+        validate_VkBlendFactor(deviceStruct.dstAlphaBlendFactor, pipelineStruct.dstAlphaBlendFactor,
+                               CreateScope("dstAlphaBlendFactor"));
+        validate_VkBlendOp(deviceStruct.alphaBlendOp, pipelineStruct.alphaBlendOp, CreateScope("alphaBlendOp"));
+        validate_VkColorComponentFlags(deviceStruct.colorWriteMask, pipelineStruct.colorWriteMask, CreateScope("colorWriteMask"));
+    }
+
+    void validate_VkPipelineColorBlendAttachmentState_contents(const VkPipelineColorBlendAttachmentState* deviceStruct,
+                                                               const VkPipelineColorBlendAttachmentState* pipelineStruct,
+                                                               const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineColorBlendAttachmentState_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineColorBlendStateCreateInfo_contents(const VkPipelineColorBlendStateCreateInfo& deviceStruct,
+                                                               const VkPipelineColorBlendStateCreateInfo& pipelineStruct,
+                                                               const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineColorBlendStateCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_VkBool32(deviceStruct.logicOpEnable, pipelineStruct.logicOpEnable, CreateScope("logicOpEnable"));
+        validate_VkLogicOp(deviceStruct.logicOp, pipelineStruct.logicOp, CreateScope("logicOp"));
+        validate_uint32_t(deviceStruct.attachmentCount, pipelineStruct.attachmentCount, CreateScope("attachmentCount"));
+        {
+            if (deviceStruct.pAttachments != nullptr && pipelineStruct.pAttachments != nullptr) {
+                size_t minCount = std::min(deviceStruct.attachmentCount, pipelineStruct.attachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkPipelineColorBlendAttachmentState_contents(
+                        deviceStruct.pAttachments[i], pipelineStruct.pAttachments[i], CreateScope("pAttachments"));
+                }
+            }
+        }
+
+        {
+            if (deviceStruct.blendConstants != nullptr && pipelineStruct.blendConstants != nullptr) {
+                size_t minCount = std::min(4, 4);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_float(deviceStruct.blendConstants[i], pipelineStruct.blendConstants[i], CreateScope("blendConstants"));
+                }
+            }
+        }
+    }
+
+    void validate_VkPipelineColorBlendStateCreateInfo_contents(const VkPipelineColorBlendStateCreateInfo* deviceStruct,
+                                                               const VkPipelineColorBlendStateCreateInfo* pipelineStruct,
+                                                               const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineColorBlendStateCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineColorBlendAdvancedStateCreateInfoEXT_contents(
+        const VkPipelineColorBlendAdvancedStateCreateInfoEXT& deviceStruct,
+        const VkPipelineColorBlendAdvancedStateCreateInfoEXT& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkBool32(deviceStruct.srcPremultiplied, pipelineStruct.srcPremultiplied, CreateScope("srcPremultiplied"));
+        validate_VkBool32(deviceStruct.dstPremultiplied, pipelineStruct.dstPremultiplied, CreateScope("dstPremultiplied"));
+        validate_VkBlendOverlapEXT(deviceStruct.blendOverlap, pipelineStruct.blendOverlap, CreateScope("blendOverlap"));
+    }
+
+    void validate_VkPipelineColorBlendAdvancedStateCreateInfoEXT_contents(
+        const VkPipelineColorBlendAdvancedStateCreateInfoEXT* deviceStruct,
+        const VkPipelineColorBlendAdvancedStateCreateInfoEXT* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineColorBlendAdvancedStateCreateInfoEXT_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineColorWriteCreateInfoEXT_contents(const VkPipelineColorWriteCreateInfoEXT& deviceStruct,
+                                                             const VkPipelineColorWriteCreateInfoEXT& pipelineStruct,
+                                                             const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint32_t(deviceStruct.attachmentCount, pipelineStruct.attachmentCount, CreateScope("attachmentCount"));
+        {
+            if (deviceStruct.pColorWriteEnables != nullptr && pipelineStruct.pColorWriteEnables != nullptr) {
+                size_t minCount = std::min(deviceStruct.attachmentCount, pipelineStruct.attachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkBool32(deviceStruct.pColorWriteEnables[i], pipelineStruct.pColorWriteEnables[i],
+                                      CreateScope("pColorWriteEnables"));
+                }
+            }
+        }
+    }
+
+    void validate_VkPipelineColorWriteCreateInfoEXT_contents(const VkPipelineColorWriteCreateInfoEXT* deviceStruct,
+                                                             const VkPipelineColorWriteCreateInfoEXT* pipelineStruct,
+                                                             const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineColorWriteCreateInfoEXT_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineDynamicStateCreateInfo_contents(const VkPipelineDynamicStateCreateInfo& deviceStruct,
+                                                            const VkPipelineDynamicStateCreateInfo& pipelineStruct,
+                                                            const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineDynamicStateCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_uint32_t(deviceStruct.dynamicStateCount, pipelineStruct.dynamicStateCount, CreateScope("dynamicStateCount"));
+        {
+            if (deviceStruct.pDynamicStates != nullptr && pipelineStruct.pDynamicStates != nullptr) {
+                size_t minCount = std::min(deviceStruct.dynamicStateCount, pipelineStruct.dynamicStateCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkDynamicState(deviceStruct.pDynamicStates[i], pipelineStruct.pDynamicStates[i],
+                                            CreateScope("pDynamicStates"));
+                }
+            }
+        }
+    }
+
+    void validate_VkPipelineDynamicStateCreateInfo_contents(const VkPipelineDynamicStateCreateInfo* deviceStruct,
+                                                            const VkPipelineDynamicStateCreateInfo* pipelineStruct,
+                                                            const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineDynamicStateCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkGraphicsPipelineCreateInfo_contents(const VkGraphicsPipelineCreateInfo& deviceStruct,
+                                                        const VkGraphicsPipelineCreateInfo& pipelineStruct,
+                                                        const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_uint32_t(deviceStruct.stageCount, pipelineStruct.stageCount, CreateScope("stageCount"));
+        {
+            if (deviceStruct.pStages != nullptr && pipelineStruct.pStages != nullptr) {
+                size_t minCount = std::min(deviceStruct.stageCount, pipelineStruct.stageCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkPipelineShaderStageCreateInfo(deviceStruct.pStages[i], pipelineStruct.pStages[i],
+                                                             CreateScope("pStages"));
+                }
+            }
+        }
+
+        if (deviceStruct.pVertexInputState != nullptr && pipelineStruct.pVertexInputState != nullptr) {
+            validate_VkPipelineVertexInputStateCreateInfo(*deviceStruct.pVertexInputState, *pipelineStruct.pVertexInputState,
+                                                          CreateScope("pVertexInputState"));
+        } else if (deviceStruct.pVertexInputState == nullptr && pipelineStruct.pVertexInputState != nullptr) {
+            Error() << "pVertexInputState is null in device create info";
+        } else if (deviceStruct.pVertexInputState != nullptr && pipelineStruct.pVertexInputState == nullptr) {
+            Error() << "pVertexInputState is null in pipeline info";
+        }
+
+        if (deviceStruct.pInputAssemblyState != nullptr && pipelineStruct.pInputAssemblyState != nullptr) {
+            validate_VkPipelineInputAssemblyStateCreateInfo(*deviceStruct.pInputAssemblyState, *pipelineStruct.pInputAssemblyState,
+                                                            CreateScope("pInputAssemblyState"));
+        } else if (deviceStruct.pInputAssemblyState == nullptr && pipelineStruct.pInputAssemblyState != nullptr) {
+            Error() << "pInputAssemblyState is null in device create info";
+        } else if (deviceStruct.pInputAssemblyState != nullptr && pipelineStruct.pInputAssemblyState == nullptr) {
+            Error() << "pInputAssemblyState is null in pipeline info";
+        }
+
+        if (deviceStruct.pTessellationState != nullptr && pipelineStruct.pTessellationState != nullptr) {
+            validate_VkPipelineTessellationStateCreateInfo(*deviceStruct.pTessellationState, *pipelineStruct.pTessellationState,
+                                                           CreateScope("pTessellationState"));
+        } else if (deviceStruct.pTessellationState == nullptr && pipelineStruct.pTessellationState != nullptr) {
+            Error() << "pTessellationState is null in device create info";
+        } else if (deviceStruct.pTessellationState != nullptr && pipelineStruct.pTessellationState == nullptr) {
+            Error() << "pTessellationState is null in pipeline info";
+        }
+
+        if (deviceStruct.pViewportState != nullptr && pipelineStruct.pViewportState != nullptr) {
+            validate_VkPipelineViewportStateCreateInfo(*deviceStruct.pViewportState, *pipelineStruct.pViewportState,
+                                                       CreateScope("pViewportState"));
+        } else if (deviceStruct.pViewportState == nullptr && pipelineStruct.pViewportState != nullptr) {
+            Error() << "pViewportState is null in device create info";
+        } else if (deviceStruct.pViewportState != nullptr && pipelineStruct.pViewportState == nullptr) {
+            Error() << "pViewportState is null in pipeline info";
+        }
+
+        if (deviceStruct.pRasterizationState != nullptr && pipelineStruct.pRasterizationState != nullptr) {
+            validate_VkPipelineRasterizationStateCreateInfo(*deviceStruct.pRasterizationState, *pipelineStruct.pRasterizationState,
+                                                            CreateScope("pRasterizationState"));
+        } else if (deviceStruct.pRasterizationState == nullptr && pipelineStruct.pRasterizationState != nullptr) {
+            Error() << "pRasterizationState is null in device create info";
+        } else if (deviceStruct.pRasterizationState != nullptr && pipelineStruct.pRasterizationState == nullptr) {
+            Error() << "pRasterizationState is null in pipeline info";
+        }
+
+        if (deviceStruct.pMultisampleState != nullptr && pipelineStruct.pMultisampleState != nullptr) {
+            validate_VkPipelineMultisampleStateCreateInfo(*deviceStruct.pMultisampleState, *pipelineStruct.pMultisampleState,
+                                                          CreateScope("pMultisampleState"));
+        } else if (deviceStruct.pMultisampleState == nullptr && pipelineStruct.pMultisampleState != nullptr) {
+            Error() << "pMultisampleState is null in device create info";
+        } else if (deviceStruct.pMultisampleState != nullptr && pipelineStruct.pMultisampleState == nullptr) {
+            Error() << "pMultisampleState is null in pipeline info";
+        }
+
+        if (deviceStruct.pDepthStencilState != nullptr && pipelineStruct.pDepthStencilState != nullptr) {
+            validate_VkPipelineDepthStencilStateCreateInfo(*deviceStruct.pDepthStencilState, *pipelineStruct.pDepthStencilState,
+                                                           CreateScope("pDepthStencilState"));
+        } else if (deviceStruct.pDepthStencilState == nullptr && pipelineStruct.pDepthStencilState != nullptr) {
+            Error() << "pDepthStencilState is null in device create info";
+        } else if (deviceStruct.pDepthStencilState != nullptr && pipelineStruct.pDepthStencilState == nullptr) {
+            Error() << "pDepthStencilState is null in pipeline info";
+        }
+
+        if (deviceStruct.pColorBlendState != nullptr && pipelineStruct.pColorBlendState != nullptr) {
+            validate_VkPipelineColorBlendStateCreateInfo(*deviceStruct.pColorBlendState, *pipelineStruct.pColorBlendState,
+                                                         CreateScope("pColorBlendState"));
+        } else if (deviceStruct.pColorBlendState == nullptr && pipelineStruct.pColorBlendState != nullptr) {
+            Error() << "pColorBlendState is null in device create info";
+        } else if (deviceStruct.pColorBlendState != nullptr && pipelineStruct.pColorBlendState == nullptr) {
+            Error() << "pColorBlendState is null in pipeline info";
+        }
+
+        if (deviceStruct.pDynamicState != nullptr && pipelineStruct.pDynamicState != nullptr) {
+            validate_VkPipelineDynamicStateCreateInfo(*deviceStruct.pDynamicState, *pipelineStruct.pDynamicState,
+                                                      CreateScope("pDynamicState"));
+        } else if (deviceStruct.pDynamicState == nullptr && pipelineStruct.pDynamicState != nullptr) {
+            Error() << "pDynamicState is null in device create info";
+        } else if (deviceStruct.pDynamicState != nullptr && pipelineStruct.pDynamicState == nullptr) {
+            Error() << "pDynamicState is null in pipeline info";
+        }
+        validate_VkPipelineLayout(deviceStruct.layout, pipelineStruct.layout, CreateScope("layout"));
+        validate_VkRenderPass(deviceStruct.renderPass, pipelineStruct.renderPass, CreateScope("renderPass"));
+        validate_uint32_t(deviceStruct.subpass, pipelineStruct.subpass, CreateScope("subpass"));
+        validate_VkPipeline(deviceStruct.basePipelineHandle, pipelineStruct.basePipelineHandle, CreateScope("basePipelineHandle"));
+        validate_int32_t(deviceStruct.basePipelineIndex, pipelineStruct.basePipelineIndex, CreateScope("basePipelineIndex"));
+    }
+
+    void validate_VkGraphicsPipelineCreateInfo_contents(const VkGraphicsPipelineCreateInfo* deviceStruct,
+                                                        const VkGraphicsPipelineCreateInfo* pipelineStruct,
+                                                        const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkGraphicsPipelineCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineCreateFlags2CreateInfo_contents(const VkPipelineCreateFlags2CreateInfo& deviceStruct,
+                                                            const VkPipelineCreateFlags2CreateInfo& pipelineStruct,
+                                                            const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineCreateFlags2(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+    }
+
+    void validate_VkPipelineCreateFlags2CreateInfo_contents(const VkPipelineCreateFlags2CreateInfo* deviceStruct,
+                                                            const VkPipelineCreateFlags2CreateInfo* pipelineStruct,
+                                                            const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineCreateFlags2CreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineCreationFeedback_contents(const VkPipelineCreationFeedback& deviceStruct,
+                                                      const VkPipelineCreationFeedback& pipelineStruct, const LocationScope& l) {
+        validate_VkPipelineCreationFeedbackFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_uint64_t(deviceStruct.duration, pipelineStruct.duration, CreateScope("duration"));
+    }
+
+    void validate_VkPipelineCreationFeedback_contents(const VkPipelineCreationFeedback* deviceStruct,
+                                                      const VkPipelineCreationFeedback* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineCreationFeedback_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineCreationFeedbackCreateInfo_contents(const VkPipelineCreationFeedbackCreateInfo& deviceStruct,
+                                                                const VkPipelineCreationFeedbackCreateInfo& pipelineStruct,
+                                                                const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        if (deviceStruct.pPipelineCreationFeedback != nullptr && pipelineStruct.pPipelineCreationFeedback != nullptr) {
+            validate_VkPipelineCreationFeedback_contents(*deviceStruct.pPipelineCreationFeedback,
+                                                         *pipelineStruct.pPipelineCreationFeedback,
+                                                         CreateScope("pPipelineCreationFeedback"));
+        } else if (deviceStruct.pPipelineCreationFeedback == nullptr && pipelineStruct.pPipelineCreationFeedback != nullptr) {
+            Error() << "pPipelineCreationFeedback is null in device create info";
+        } else if (deviceStruct.pPipelineCreationFeedback != nullptr && pipelineStruct.pPipelineCreationFeedback == nullptr) {
+            Error() << "pPipelineCreationFeedback is null in pipeline info";
+        }
+        validate_uint32_t(deviceStruct.pipelineStageCreationFeedbackCount, pipelineStruct.pipelineStageCreationFeedbackCount,
+                          CreateScope("pipelineStageCreationFeedbackCount"));
+        {
+            if (deviceStruct.pPipelineStageCreationFeedbacks != nullptr &&
+                pipelineStruct.pPipelineStageCreationFeedbacks != nullptr) {
+                size_t minCount =
+                    std::min(deviceStruct.pipelineStageCreationFeedbackCount, pipelineStruct.pipelineStageCreationFeedbackCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkPipelineCreationFeedback_contents(deviceStruct.pPipelineStageCreationFeedbacks[i],
+                                                                 pipelineStruct.pPipelineStageCreationFeedbacks[i],
+                                                                 CreateScope("pPipelineStageCreationFeedbacks"));
+                }
+            }
+        }
+    }
+
+    void validate_VkPipelineCreationFeedbackCreateInfo_contents(const VkPipelineCreationFeedbackCreateInfo* deviceStruct,
+                                                                const VkPipelineCreationFeedbackCreateInfo* pipelineStruct,
+                                                                const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineCreationFeedbackCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineDiscardRectangleStateCreateInfoEXT_contents(
+        const VkPipelineDiscardRectangleStateCreateInfoEXT& deviceStruct,
+        const VkPipelineDiscardRectangleStateCreateInfoEXT& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineDiscardRectangleStateCreateFlagsEXT(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_VkDiscardRectangleModeEXT(deviceStruct.discardRectangleMode, pipelineStruct.discardRectangleMode,
+                                           CreateScope("discardRectangleMode"));
+        validate_uint32_t(deviceStruct.discardRectangleCount, pipelineStruct.discardRectangleCount,
+                          CreateScope("discardRectangleCount"));
+        {
+            if (deviceStruct.pDiscardRectangles != nullptr && pipelineStruct.pDiscardRectangles != nullptr) {
+                size_t minCount = std::min(deviceStruct.discardRectangleCount, pipelineStruct.discardRectangleCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkRect2D_contents(deviceStruct.pDiscardRectangles[i], pipelineStruct.pDiscardRectangles[i],
+                                               CreateScope("pDiscardRectangles"));
+                }
+            }
+        }
+    }
+
+    void validate_VkPipelineDiscardRectangleStateCreateInfoEXT_contents(
+        const VkPipelineDiscardRectangleStateCreateInfoEXT* deviceStruct,
+        const VkPipelineDiscardRectangleStateCreateInfoEXT* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineDiscardRectangleStateCreateInfoEXT_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineFragmentShadingRateStateCreateInfoKHR_contents(
+        const VkPipelineFragmentShadingRateStateCreateInfoKHR& deviceStruct,
+        const VkPipelineFragmentShadingRateStateCreateInfoKHR& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkExtent2D_contents(deviceStruct.fragmentSize, pipelineStruct.fragmentSize, CreateScope("fragmentSize"));
+        {
+            if (deviceStruct.combinerOps != nullptr && pipelineStruct.combinerOps != nullptr) {
+                size_t minCount = std::min(2, 2);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkFragmentShadingRateCombinerOpKHR(deviceStruct.combinerOps[i], pipelineStruct.combinerOps[i],
+                                                                CreateScope("combinerOps"));
+                }
+            }
+        }
+    }
+
+    void validate_VkPipelineFragmentShadingRateStateCreateInfoKHR_contents(
+        const VkPipelineFragmentShadingRateStateCreateInfoKHR* deviceStruct,
+        const VkPipelineFragmentShadingRateStateCreateInfoKHR* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineFragmentShadingRateStateCreateInfoKHR_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineRenderingCreateInfo_contents(const VkPipelineRenderingCreateInfo& deviceStruct,
+                                                         const VkPipelineRenderingCreateInfo& pipelineStruct,
+                                                         const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint32_t(deviceStruct.viewMask, pipelineStruct.viewMask, CreateScope("viewMask"));
+        validate_uint32_t(deviceStruct.colorAttachmentCount, pipelineStruct.colorAttachmentCount,
+                          CreateScope("colorAttachmentCount"));
+        {
+            if (deviceStruct.pColorAttachmentFormats != nullptr && pipelineStruct.pColorAttachmentFormats != nullptr) {
+                size_t minCount = std::min(deviceStruct.colorAttachmentCount, pipelineStruct.colorAttachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkFormat(deviceStruct.pColorAttachmentFormats[i], pipelineStruct.pColorAttachmentFormats[i],
+                                      CreateScope("pColorAttachmentFormats"));
+                }
+            }
+        }
+        validate_VkFormat(deviceStruct.depthAttachmentFormat, pipelineStruct.depthAttachmentFormat,
+                          CreateScope("depthAttachmentFormat"));
+        validate_VkFormat(deviceStruct.stencilAttachmentFormat, pipelineStruct.stencilAttachmentFormat,
+                          CreateScope("stencilAttachmentFormat"));
+    }
+
+    void validate_VkPipelineRenderingCreateInfo_contents(const VkPipelineRenderingCreateInfo* deviceStruct,
+                                                         const VkPipelineRenderingCreateInfo* pipelineStruct,
+                                                         const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineRenderingCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkRenderingAttachmentLocationInfo_contents(const VkRenderingAttachmentLocationInfo& deviceStruct,
+                                                             const VkRenderingAttachmentLocationInfo& pipelineStruct,
+                                                             const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint32_t(deviceStruct.colorAttachmentCount, pipelineStruct.colorAttachmentCount,
+                          CreateScope("colorAttachmentCount"));
+        {
+            if (deviceStruct.pColorAttachmentLocations != nullptr && pipelineStruct.pColorAttachmentLocations != nullptr) {
+                size_t minCount = std::min(deviceStruct.colorAttachmentCount, pipelineStruct.colorAttachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_uint32_t(deviceStruct.pColorAttachmentLocations[i], pipelineStruct.pColorAttachmentLocations[i],
+                                      CreateScope("pColorAttachmentLocations"));
+                }
+            }
+        }
+    }
+
+    void validate_VkRenderingAttachmentLocationInfo_contents(const VkRenderingAttachmentLocationInfo* deviceStruct,
+                                                             const VkRenderingAttachmentLocationInfo* pipelineStruct,
+                                                             const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkRenderingAttachmentLocationInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkRenderingInputAttachmentIndexInfo_contents(const VkRenderingInputAttachmentIndexInfo& deviceStruct,
+                                                               const VkRenderingInputAttachmentIndexInfo& pipelineStruct,
+                                                               const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint32_t(deviceStruct.colorAttachmentCount, pipelineStruct.colorAttachmentCount,
+                          CreateScope("colorAttachmentCount"));
+        {
+            if (deviceStruct.pColorAttachmentInputIndices != nullptr && pipelineStruct.pColorAttachmentInputIndices != nullptr) {
+                size_t minCount = std::min(deviceStruct.colorAttachmentCount, pipelineStruct.colorAttachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_uint32_t(deviceStruct.pColorAttachmentInputIndices[i], pipelineStruct.pColorAttachmentInputIndices[i],
+                                      CreateScope("pColorAttachmentInputIndices"));
+                }
+            }
+        }
+
+        if (deviceStruct.pDepthInputAttachmentIndex != nullptr && pipelineStruct.pDepthInputAttachmentIndex != nullptr) {
+            validate_uint32_t(*deviceStruct.pDepthInputAttachmentIndex, *pipelineStruct.pDepthInputAttachmentIndex,
+                              CreateScope("pDepthInputAttachmentIndex"));
+        } else if (deviceStruct.pDepthInputAttachmentIndex == nullptr && pipelineStruct.pDepthInputAttachmentIndex != nullptr) {
+            Error() << "pDepthInputAttachmentIndex is null in device create info";
+        } else if (deviceStruct.pDepthInputAttachmentIndex != nullptr && pipelineStruct.pDepthInputAttachmentIndex == nullptr) {
+            Error() << "pDepthInputAttachmentIndex is null in pipeline info";
+        }
+
+        if (deviceStruct.pStencilInputAttachmentIndex != nullptr && pipelineStruct.pStencilInputAttachmentIndex != nullptr) {
+            validate_uint32_t(*deviceStruct.pStencilInputAttachmentIndex, *pipelineStruct.pStencilInputAttachmentIndex,
+                              CreateScope("pStencilInputAttachmentIndex"));
+        } else if (deviceStruct.pStencilInputAttachmentIndex == nullptr && pipelineStruct.pStencilInputAttachmentIndex != nullptr) {
+            Error() << "pStencilInputAttachmentIndex is null in device create info";
+        } else if (deviceStruct.pStencilInputAttachmentIndex != nullptr && pipelineStruct.pStencilInputAttachmentIndex == nullptr) {
+            Error() << "pStencilInputAttachmentIndex is null in pipeline info";
+        }
+    }
+
+    void validate_VkRenderingInputAttachmentIndexInfo_contents(const VkRenderingInputAttachmentIndexInfo* deviceStruct,
+                                                               const VkRenderingInputAttachmentIndexInfo* pipelineStruct,
+                                                               const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkRenderingInputAttachmentIndexInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkComputePipelineCreateInfo_contents(const VkComputePipelineCreateInfo& deviceStruct,
+                                                       const VkComputePipelineCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_VkPipelineShaderStageCreateInfo(deviceStruct.stage, pipelineStruct.stage, CreateScope("stage"));
+        validate_VkPipelineLayout(deviceStruct.layout, pipelineStruct.layout, CreateScope("layout"));
+        validate_VkPipeline(deviceStruct.basePipelineHandle, pipelineStruct.basePipelineHandle, CreateScope("basePipelineHandle"));
+        validate_int32_t(deviceStruct.basePipelineIndex, pipelineStruct.basePipelineIndex, CreateScope("basePipelineIndex"));
+    }
+
+    void validate_VkComputePipelineCreateInfo_contents(const VkComputePipelineCreateInfo* deviceStruct,
+                                                       const VkComputePipelineCreateInfo* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkComputePipelineCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkComponentMapping_contents(const VkComponentMapping& deviceStruct, const VkComponentMapping& pipelineStruct,
+                                              const LocationScope& l) {
+        validate_VkComponentSwizzle(deviceStruct.r, pipelineStruct.r, CreateScope("r"));
+        validate_VkComponentSwizzle(deviceStruct.g, pipelineStruct.g, CreateScope("g"));
+        validate_VkComponentSwizzle(deviceStruct.b, pipelineStruct.b, CreateScope("b"));
+        validate_VkComponentSwizzle(deviceStruct.a, pipelineStruct.a, CreateScope("a"));
+    }
+
+    void validate_VkComponentMapping_contents(const VkComponentMapping* deviceStruct, const VkComponentMapping* pipelineStruct,
+                                              const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkComponentMapping_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkSamplerYcbcrConversionCreateInfo_contents(const VkSamplerYcbcrConversionCreateInfo& deviceStruct,
+                                                              const VkSamplerYcbcrConversionCreateInfo& pipelineStruct,
+                                                              const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkFormat(deviceStruct.format, pipelineStruct.format, CreateScope("format"));
+        validate_VkSamplerYcbcrModelConversion(deviceStruct.ycbcrModel, pipelineStruct.ycbcrModel, CreateScope("ycbcrModel"));
+        validate_VkSamplerYcbcrRange(deviceStruct.ycbcrRange, pipelineStruct.ycbcrRange, CreateScope("ycbcrRange"));
+        validate_VkComponentMapping_contents(deviceStruct.components, pipelineStruct.components, CreateScope("components"));
+        validate_VkChromaLocation(deviceStruct.xChromaOffset, pipelineStruct.xChromaOffset, CreateScope("xChromaOffset"));
+        validate_VkChromaLocation(deviceStruct.yChromaOffset, pipelineStruct.yChromaOffset, CreateScope("yChromaOffset"));
+        validate_VkFilter(deviceStruct.chromaFilter, pipelineStruct.chromaFilter, CreateScope("chromaFilter"));
+        validate_VkBool32(deviceStruct.forceExplicitReconstruction, pipelineStruct.forceExplicitReconstruction,
+                          CreateScope("forceExplicitReconstruction"));
+    }
+
+    void validate_VkSamplerYcbcrConversionCreateInfo_contents(const VkSamplerYcbcrConversionCreateInfo* deviceStruct,
+                                                              const VkSamplerYcbcrConversionCreateInfo* pipelineStruct,
+                                                              const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSamplerYcbcrConversionCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+#ifdef VK_USE_PLATFORM_SCREEN_QNX
+
+    void validate_VkExternalFormatQNX_contents(const VkExternalFormatQNX& deviceStruct, const VkExternalFormatQNX& pipelineStruct,
+                                               const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint64_t(deviceStruct.externalFormat, pipelineStruct.externalFormat, CreateScope("externalFormat"));
+    }
+
+    void validate_VkExternalFormatQNX_contents(const VkExternalFormatQNX* deviceStruct, const VkExternalFormatQNX* pipelineStruct,
+                                               const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkExternalFormatQNX_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+#endif  // VK_USE_PLATFORM_SCREEN_QNX
+
+    void validate_VkSamplerCreateInfo_contents(const VkSamplerCreateInfo& deviceStruct, const VkSamplerCreateInfo& pipelineStruct,
+                                               const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkSamplerCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_VkFilter(deviceStruct.magFilter, pipelineStruct.magFilter, CreateScope("magFilter"));
+        validate_VkFilter(deviceStruct.minFilter, pipelineStruct.minFilter, CreateScope("minFilter"));
+        validate_VkSamplerMipmapMode(deviceStruct.mipmapMode, pipelineStruct.mipmapMode, CreateScope("mipmapMode"));
+        validate_VkSamplerAddressMode(deviceStruct.addressModeU, pipelineStruct.addressModeU, CreateScope("addressModeU"));
+        validate_VkSamplerAddressMode(deviceStruct.addressModeV, pipelineStruct.addressModeV, CreateScope("addressModeV"));
+        validate_VkSamplerAddressMode(deviceStruct.addressModeW, pipelineStruct.addressModeW, CreateScope("addressModeW"));
+        validate_float(deviceStruct.mipLodBias, pipelineStruct.mipLodBias, CreateScope("mipLodBias"));
+        validate_VkBool32(deviceStruct.anisotropyEnable, pipelineStruct.anisotropyEnable, CreateScope("anisotropyEnable"));
+        validate_float(deviceStruct.maxAnisotropy, pipelineStruct.maxAnisotropy, CreateScope("maxAnisotropy"));
+        validate_VkBool32(deviceStruct.compareEnable, pipelineStruct.compareEnable, CreateScope("compareEnable"));
+        validate_VkCompareOp(deviceStruct.compareOp, pipelineStruct.compareOp, CreateScope("compareOp"));
+        validate_float(deviceStruct.minLod, pipelineStruct.minLod, CreateScope("minLod"));
+        validate_float(deviceStruct.maxLod, pipelineStruct.maxLod, CreateScope("maxLod"));
+        validate_VkBorderColor(deviceStruct.borderColor, pipelineStruct.borderColor, CreateScope("borderColor"));
+        validate_VkBool32(deviceStruct.unnormalizedCoordinates, pipelineStruct.unnormalizedCoordinates,
+                          CreateScope("unnormalizedCoordinates"));
+    }
+
+    void validate_VkSamplerCreateInfo_contents(const VkSamplerCreateInfo* deviceStruct, const VkSamplerCreateInfo* pipelineStruct,
+                                               const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSamplerCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkClearColorValue_contents(const VkClearColorValue& deviceStruct, const VkClearColorValue& pipelineStruct,
+                                             const LocationScope& l) {
+        {
+            if (deviceStruct.float32 != nullptr && pipelineStruct.float32 != nullptr) {
+                size_t minCount = std::min(4, 4);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_float(deviceStruct.float32[i], pipelineStruct.float32[i], CreateScope("float32"));
+                }
+            }
+        }
+
+        {
+            if (deviceStruct.int32 != nullptr && pipelineStruct.int32 != nullptr) {
+                size_t minCount = std::min(4, 4);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_int32_t(deviceStruct.int32[i], pipelineStruct.int32[i], CreateScope("int32"));
+                }
+            }
+        }
+
+        {
+            if (deviceStruct.uint32 != nullptr && pipelineStruct.uint32 != nullptr) {
+                size_t minCount = std::min(4, 4);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_uint32_t(deviceStruct.uint32[i], pipelineStruct.uint32[i], CreateScope("uint32"));
+                }
+            }
+        }
+    }
+
+    void validate_VkClearColorValue_contents(const VkClearColorValue* deviceStruct, const VkClearColorValue* pipelineStruct,
+                                             const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkClearColorValue_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkSamplerCustomBorderColorCreateInfoEXT_contents(const VkSamplerCustomBorderColorCreateInfoEXT& deviceStruct,
+                                                                   const VkSamplerCustomBorderColorCreateInfoEXT& pipelineStruct,
+                                                                   const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkClearColorValue_contents(deviceStruct.customBorderColor, pipelineStruct.customBorderColor,
+                                            CreateScope("customBorderColor"));
+        validate_VkFormat(deviceStruct.format, pipelineStruct.format, CreateScope("format"));
+    }
+
+    void validate_VkSamplerCustomBorderColorCreateInfoEXT_contents(const VkSamplerCustomBorderColorCreateInfoEXT* deviceStruct,
+                                                                   const VkSamplerCustomBorderColorCreateInfoEXT* pipelineStruct,
+                                                                   const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSamplerCustomBorderColorCreateInfoEXT_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkSamplerReductionModeCreateInfo_contents(const VkSamplerReductionModeCreateInfo& deviceStruct,
+                                                            const VkSamplerReductionModeCreateInfo& pipelineStruct,
+                                                            const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkSamplerReductionMode(deviceStruct.reductionMode, pipelineStruct.reductionMode, CreateScope("reductionMode"));
+    }
+
+    void validate_VkSamplerReductionModeCreateInfo_contents(const VkSamplerReductionModeCreateInfo* deviceStruct,
+                                                            const VkSamplerReductionModeCreateInfo* pipelineStruct,
+                                                            const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSamplerReductionModeCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkSamplerYcbcrConversionInfo_contents(const VkSamplerYcbcrConversionInfo& deviceStruct,
+                                                        const VkSamplerYcbcrConversionInfo& pipelineStruct,
+                                                        const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkSamplerYcbcrConversion(deviceStruct.conversion, pipelineStruct.conversion, CreateScope("conversion"));
+    }
+
+    void validate_VkSamplerYcbcrConversionInfo_contents(const VkSamplerYcbcrConversionInfo* deviceStruct,
+                                                        const VkSamplerYcbcrConversionInfo* pipelineStruct,
+                                                        const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSamplerYcbcrConversionInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkDescriptorSetLayoutBinding_contents(const VkDescriptorSetLayoutBinding& deviceStruct,
+                                                        const VkDescriptorSetLayoutBinding& pipelineStruct,
+                                                        const LocationScope& l) {
+        validate_uint32_t(deviceStruct.binding, pipelineStruct.binding, CreateScope("binding"));
+        validate_VkDescriptorType(deviceStruct.descriptorType, pipelineStruct.descriptorType, CreateScope("descriptorType"));
+        validate_uint32_t(deviceStruct.descriptorCount, pipelineStruct.descriptorCount, CreateScope("descriptorCount"));
+        validate_VkShaderStageFlags(deviceStruct.stageFlags, pipelineStruct.stageFlags, CreateScope("stageFlags"));
+        {
+            if (deviceStruct.pImmutableSamplers != nullptr && pipelineStruct.pImmutableSamplers != nullptr) {
+                size_t minCount = std::min(deviceStruct.descriptorCount, pipelineStruct.descriptorCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkSampler(deviceStruct.pImmutableSamplers[i], pipelineStruct.pImmutableSamplers[i],
+                                       CreateScope("pImmutableSamplers"));
+                }
+            }
+        }
+    }
+
+    void validate_VkDescriptorSetLayoutBinding_contents(const VkDescriptorSetLayoutBinding* deviceStruct,
+                                                        const VkDescriptorSetLayoutBinding* pipelineStruct,
+                                                        const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkDescriptorSetLayoutBinding_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkDescriptorSetLayoutCreateInfo_contents(const VkDescriptorSetLayoutCreateInfo& deviceStruct,
+                                                           const VkDescriptorSetLayoutCreateInfo& pipelineStruct,
+                                                           const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkDescriptorSetLayoutCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_uint32_t(deviceStruct.bindingCount, pipelineStruct.bindingCount, CreateScope("bindingCount"));
+        {
+            if (deviceStruct.pBindings != nullptr && pipelineStruct.pBindings != nullptr) {
+                size_t minCount = std::min(deviceStruct.bindingCount, pipelineStruct.bindingCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkDescriptorSetLayoutBinding_contents(deviceStruct.pBindings[i], pipelineStruct.pBindings[i],
+                                                                   CreateScope("pBindings"));
+                }
+            }
+        }
+    }
+
+    void validate_VkDescriptorSetLayoutCreateInfo_contents(const VkDescriptorSetLayoutCreateInfo* deviceStruct,
+                                                           const VkDescriptorSetLayoutCreateInfo* pipelineStruct,
+                                                           const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkDescriptorSetLayoutCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkDescriptorSetLayoutBindingFlagsCreateInfo_contents(
+        const VkDescriptorSetLayoutBindingFlagsCreateInfo& deviceStruct,
+        const VkDescriptorSetLayoutBindingFlagsCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint32_t(deviceStruct.bindingCount, pipelineStruct.bindingCount, CreateScope("bindingCount"));
+        {
+            if (deviceStruct.pBindingFlags != nullptr && pipelineStruct.pBindingFlags != nullptr) {
+                size_t minCount = std::min(deviceStruct.bindingCount, pipelineStruct.bindingCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkDescriptorBindingFlags(deviceStruct.pBindingFlags[i], pipelineStruct.pBindingFlags[i],
+                                                      CreateScope("pBindingFlags"));
+                }
+            }
+        }
+    }
+
+    void validate_VkDescriptorSetLayoutBindingFlagsCreateInfo_contents(
+        const VkDescriptorSetLayoutBindingFlagsCreateInfo* deviceStruct,
+        const VkDescriptorSetLayoutBindingFlagsCreateInfo* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkDescriptorSetLayoutBindingFlagsCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPushConstantRange_contents(const VkPushConstantRange& deviceStruct, const VkPushConstantRange& pipelineStruct,
+                                               const LocationScope& l) {
+        validate_VkShaderStageFlags(deviceStruct.stageFlags, pipelineStruct.stageFlags, CreateScope("stageFlags"));
+        validate_uint32_t(deviceStruct.offset, pipelineStruct.offset, CreateScope("offset"));
+        validate_uint32_t(deviceStruct.size, pipelineStruct.size, CreateScope("size"));
+    }
+
+    void validate_VkPushConstantRange_contents(const VkPushConstantRange* deviceStruct, const VkPushConstantRange* pipelineStruct,
+                                               const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPushConstantRange_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineLayoutCreateInfo_contents(const VkPipelineLayoutCreateInfo& deviceStruct,
+                                                      const VkPipelineLayoutCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineLayoutCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_uint32_t(deviceStruct.setLayoutCount, pipelineStruct.setLayoutCount, CreateScope("setLayoutCount"));
+        {
+            if (deviceStruct.pSetLayouts != nullptr && pipelineStruct.pSetLayouts != nullptr) {
+                size_t minCount = std::min(deviceStruct.setLayoutCount, pipelineStruct.setLayoutCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkDescriptorSetLayout(deviceStruct.pSetLayouts[i], pipelineStruct.pSetLayouts[i],
+                                                   CreateScope("pSetLayouts"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.pushConstantRangeCount, pipelineStruct.pushConstantRangeCount,
+                          CreateScope("pushConstantRangeCount"));
+        {
+            if (deviceStruct.pPushConstantRanges != nullptr && pipelineStruct.pPushConstantRanges != nullptr) {
+                size_t minCount = std::min(deviceStruct.pushConstantRangeCount, pipelineStruct.pushConstantRangeCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkPushConstantRange_contents(deviceStruct.pPushConstantRanges[i],
+                                                          pipelineStruct.pPushConstantRanges[i],
+                                                          CreateScope("pPushConstantRanges"));
+                }
+            }
+        }
+    }
+
+    void validate_VkPipelineLayoutCreateInfo_contents(const VkPipelineLayoutCreateInfo* deviceStruct,
+                                                      const VkPipelineLayoutCreateInfo* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkPipelineLayoutCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkAttachmentDescription_contents(const VkAttachmentDescription& deviceStruct,
+                                                   const VkAttachmentDescription& pipelineStruct, const LocationScope& l) {
+        validate_VkAttachmentDescriptionFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_VkFormat(deviceStruct.format, pipelineStruct.format, CreateScope("format"));
+        if (deviceStruct.samples != pipelineStruct.samples) {
+            Error() << "Data mismatch in VkAttachmentDescription.samples";
+        }
+        validate_VkAttachmentLoadOp(deviceStruct.loadOp, pipelineStruct.loadOp, CreateScope("loadOp"));
+        validate_VkAttachmentStoreOp(deviceStruct.storeOp, pipelineStruct.storeOp, CreateScope("storeOp"));
+        validate_VkAttachmentLoadOp(deviceStruct.stencilLoadOp, pipelineStruct.stencilLoadOp, CreateScope("stencilLoadOp"));
+        validate_VkAttachmentStoreOp(deviceStruct.stencilStoreOp, pipelineStruct.stencilStoreOp, CreateScope("stencilStoreOp"));
+        validate_VkImageLayout(deviceStruct.initialLayout, pipelineStruct.initialLayout, CreateScope("initialLayout"));
+        validate_VkImageLayout(deviceStruct.finalLayout, pipelineStruct.finalLayout, CreateScope("finalLayout"));
+    }
+
+    void validate_VkAttachmentDescription_contents(const VkAttachmentDescription* deviceStruct,
+                                                   const VkAttachmentDescription* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkAttachmentDescription_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkAttachmentReference_contents(const VkAttachmentReference& deviceStruct,
+                                                 const VkAttachmentReference& pipelineStruct, const LocationScope& l) {
+        validate_uint32_t(deviceStruct.attachment, pipelineStruct.attachment, CreateScope("attachment"));
+        validate_VkImageLayout(deviceStruct.layout, pipelineStruct.layout, CreateScope("layout"));
+    }
+
+    void validate_VkAttachmentReference_contents(const VkAttachmentReference* deviceStruct,
+                                                 const VkAttachmentReference* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkAttachmentReference_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkSubpassDescription_contents(const VkSubpassDescription& deviceStruct,
+                                                const VkSubpassDescription& pipelineStruct, const LocationScope& l) {
+        validate_VkSubpassDescriptionFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_VkPipelineBindPoint(deviceStruct.pipelineBindPoint, pipelineStruct.pipelineBindPoint,
+                                     CreateScope("pipelineBindPoint"));
+        validate_uint32_t(deviceStruct.inputAttachmentCount, pipelineStruct.inputAttachmentCount,
+                          CreateScope("inputAttachmentCount"));
+        {
+            if (deviceStruct.pInputAttachments != nullptr && pipelineStruct.pInputAttachments != nullptr) {
+                size_t minCount = std::min(deviceStruct.inputAttachmentCount, pipelineStruct.inputAttachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkAttachmentReference_contents(deviceStruct.pInputAttachments[i], pipelineStruct.pInputAttachments[i],
+                                                            CreateScope("pInputAttachments"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.colorAttachmentCount, pipelineStruct.colorAttachmentCount,
+                          CreateScope("colorAttachmentCount"));
+        {
+            if (deviceStruct.pColorAttachments != nullptr && pipelineStruct.pColorAttachments != nullptr) {
+                size_t minCount = std::min(deviceStruct.colorAttachmentCount, pipelineStruct.colorAttachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkAttachmentReference_contents(deviceStruct.pColorAttachments[i], pipelineStruct.pColorAttachments[i],
+                                                            CreateScope("pColorAttachments"));
+                }
+            }
+        }
+
+        {
+            if (deviceStruct.pResolveAttachments != nullptr && pipelineStruct.pResolveAttachments != nullptr) {
+                size_t minCount = std::min(deviceStruct.colorAttachmentCount, pipelineStruct.colorAttachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkAttachmentReference_contents(deviceStruct.pResolveAttachments[i],
+                                                            pipelineStruct.pResolveAttachments[i],
+                                                            CreateScope("pResolveAttachments"));
+                }
+            }
+        }
+
+        if (deviceStruct.pDepthStencilAttachment != nullptr && pipelineStruct.pDepthStencilAttachment != nullptr) {
+            validate_VkAttachmentReference_contents(*deviceStruct.pDepthStencilAttachment, *pipelineStruct.pDepthStencilAttachment,
+                                                    CreateScope("pDepthStencilAttachment"));
+        } else if (deviceStruct.pDepthStencilAttachment == nullptr && pipelineStruct.pDepthStencilAttachment != nullptr) {
+            Error() << "pDepthStencilAttachment is null in device create info";
+        } else if (deviceStruct.pDepthStencilAttachment != nullptr && pipelineStruct.pDepthStencilAttachment == nullptr) {
+            Error() << "pDepthStencilAttachment is null in pipeline info";
+        }
+        validate_uint32_t(deviceStruct.preserveAttachmentCount, pipelineStruct.preserveAttachmentCount,
+                          CreateScope("preserveAttachmentCount"));
+        {
+            if (deviceStruct.pPreserveAttachments != nullptr && pipelineStruct.pPreserveAttachments != nullptr) {
+                size_t minCount = std::min(deviceStruct.preserveAttachmentCount, pipelineStruct.preserveAttachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_uint32_t(deviceStruct.pPreserveAttachments[i], pipelineStruct.pPreserveAttachments[i],
+                                      CreateScope("pPreserveAttachments"));
+                }
+            }
+        }
+    }
+
+    void validate_VkSubpassDescription_contents(const VkSubpassDescription* deviceStruct,
+                                                const VkSubpassDescription* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSubpassDescription_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkSubpassDependency_contents(const VkSubpassDependency& deviceStruct, const VkSubpassDependency& pipelineStruct,
+                                               const LocationScope& l) {
+        validate_uint32_t(deviceStruct.srcSubpass, pipelineStruct.srcSubpass, CreateScope("srcSubpass"));
+        validate_uint32_t(deviceStruct.dstSubpass, pipelineStruct.dstSubpass, CreateScope("dstSubpass"));
+        validate_VkPipelineStageFlags(deviceStruct.srcStageMask, pipelineStruct.srcStageMask, CreateScope("srcStageMask"));
+        validate_VkPipelineStageFlags(deviceStruct.dstStageMask, pipelineStruct.dstStageMask, CreateScope("dstStageMask"));
+        validate_VkAccessFlags(deviceStruct.srcAccessMask, pipelineStruct.srcAccessMask, CreateScope("srcAccessMask"));
+        validate_VkAccessFlags(deviceStruct.dstAccessMask, pipelineStruct.dstAccessMask, CreateScope("dstAccessMask"));
+        validate_VkDependencyFlags(deviceStruct.dependencyFlags, pipelineStruct.dependencyFlags, CreateScope("dependencyFlags"));
+    }
+
+    void validate_VkSubpassDependency_contents(const VkSubpassDependency* deviceStruct, const VkSubpassDependency* pipelineStruct,
+                                               const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSubpassDependency_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkRenderPassCreateInfo_contents(const VkRenderPassCreateInfo& deviceStruct,
+                                                  const VkRenderPassCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkRenderPassCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_uint32_t(deviceStruct.attachmentCount, pipelineStruct.attachmentCount, CreateScope("attachmentCount"));
+        {
+            if (deviceStruct.pAttachments != nullptr && pipelineStruct.pAttachments != nullptr) {
+                size_t minCount = std::min(deviceStruct.attachmentCount, pipelineStruct.attachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkAttachmentDescription_contents(deviceStruct.pAttachments[i], pipelineStruct.pAttachments[i],
+                                                              CreateScope("pAttachments"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.subpassCount, pipelineStruct.subpassCount, CreateScope("subpassCount"));
+        {
+            if (deviceStruct.pSubpasses != nullptr && pipelineStruct.pSubpasses != nullptr) {
+                size_t minCount = std::min(deviceStruct.subpassCount, pipelineStruct.subpassCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkSubpassDescription_contents(deviceStruct.pSubpasses[i], pipelineStruct.pSubpasses[i],
+                                                           CreateScope("pSubpasses"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.dependencyCount, pipelineStruct.dependencyCount, CreateScope("dependencyCount"));
+        {
+            if (deviceStruct.pDependencies != nullptr && pipelineStruct.pDependencies != nullptr) {
+                size_t minCount = std::min(deviceStruct.dependencyCount, pipelineStruct.dependencyCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkSubpassDependency_contents(deviceStruct.pDependencies[i], pipelineStruct.pDependencies[i],
+                                                          CreateScope("pDependencies"));
+                }
+            }
+        }
+    }
+
+    void validate_VkRenderPassCreateInfo_contents(const VkRenderPassCreateInfo* deviceStruct,
+                                                  const VkRenderPassCreateInfo* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkRenderPassCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkInputAttachmentAspectReference_contents(const VkInputAttachmentAspectReference& deviceStruct,
+                                                            const VkInputAttachmentAspectReference& pipelineStruct,
+                                                            const LocationScope& l) {
+        validate_uint32_t(deviceStruct.subpass, pipelineStruct.subpass, CreateScope("subpass"));
+        validate_uint32_t(deviceStruct.inputAttachmentIndex, pipelineStruct.inputAttachmentIndex,
+                          CreateScope("inputAttachmentIndex"));
+        validate_VkImageAspectFlags(deviceStruct.aspectMask, pipelineStruct.aspectMask, CreateScope("aspectMask"));
+    }
+
+    void validate_VkInputAttachmentAspectReference_contents(const VkInputAttachmentAspectReference* deviceStruct,
+                                                            const VkInputAttachmentAspectReference* pipelineStruct,
+                                                            const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkInputAttachmentAspectReference_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkRenderPassInputAttachmentAspectCreateInfo_contents(
+        const VkRenderPassInputAttachmentAspectCreateInfo& deviceStruct,
+        const VkRenderPassInputAttachmentAspectCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint32_t(deviceStruct.aspectReferenceCount, pipelineStruct.aspectReferenceCount,
+                          CreateScope("aspectReferenceCount"));
+        {
+            if (deviceStruct.pAspectReferences != nullptr && pipelineStruct.pAspectReferences != nullptr) {
+                size_t minCount = std::min(deviceStruct.aspectReferenceCount, pipelineStruct.aspectReferenceCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkInputAttachmentAspectReference_contents(
+                        deviceStruct.pAspectReferences[i], pipelineStruct.pAspectReferences[i], CreateScope("pAspectReferences"));
+                }
+            }
+        }
+    }
+
+    void validate_VkRenderPassInputAttachmentAspectCreateInfo_contents(
+        const VkRenderPassInputAttachmentAspectCreateInfo* deviceStruct,
+        const VkRenderPassInputAttachmentAspectCreateInfo* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkRenderPassInputAttachmentAspectCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkRenderPassMultiviewCreateInfo_contents(const VkRenderPassMultiviewCreateInfo& deviceStruct,
+                                                           const VkRenderPassMultiviewCreateInfo& pipelineStruct,
+                                                           const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint32_t(deviceStruct.subpassCount, pipelineStruct.subpassCount, CreateScope("subpassCount"));
+        {
+            if (deviceStruct.pViewMasks != nullptr && pipelineStruct.pViewMasks != nullptr) {
+                size_t minCount = std::min(deviceStruct.subpassCount, pipelineStruct.subpassCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_uint32_t(deviceStruct.pViewMasks[i], pipelineStruct.pViewMasks[i], CreateScope("pViewMasks"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.dependencyCount, pipelineStruct.dependencyCount, CreateScope("dependencyCount"));
+        {
+            if (deviceStruct.pViewOffsets != nullptr && pipelineStruct.pViewOffsets != nullptr) {
+                size_t minCount = std::min(deviceStruct.dependencyCount, pipelineStruct.dependencyCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_int32_t(deviceStruct.pViewOffsets[i], pipelineStruct.pViewOffsets[i], CreateScope("pViewOffsets"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.correlationMaskCount, pipelineStruct.correlationMaskCount,
+                          CreateScope("correlationMaskCount"));
+        {
+            if (deviceStruct.pCorrelationMasks != nullptr && pipelineStruct.pCorrelationMasks != nullptr) {
+                size_t minCount = std::min(deviceStruct.correlationMaskCount, pipelineStruct.correlationMaskCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_uint32_t(deviceStruct.pCorrelationMasks[i], pipelineStruct.pCorrelationMasks[i],
+                                      CreateScope("pCorrelationMasks"));
+                }
+            }
+        }
+    }
+
+    void validate_VkRenderPassMultiviewCreateInfo_contents(const VkRenderPassMultiviewCreateInfo* deviceStruct,
+                                                           const VkRenderPassMultiviewCreateInfo* pipelineStruct,
+                                                           const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkRenderPassMultiviewCreateInfo_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkAttachmentDescription2_contents(const VkAttachmentDescription2& deviceStruct,
+                                                    const VkAttachmentDescription2& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkAttachmentDescriptionFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_VkFormat(deviceStruct.format, pipelineStruct.format, CreateScope("format"));
+        if (deviceStruct.samples != pipelineStruct.samples) {
+            Error() << "Data mismatch in VkAttachmentDescription2.samples";
+        }
+        validate_VkAttachmentLoadOp(deviceStruct.loadOp, pipelineStruct.loadOp, CreateScope("loadOp"));
+        validate_VkAttachmentStoreOp(deviceStruct.storeOp, pipelineStruct.storeOp, CreateScope("storeOp"));
+        validate_VkAttachmentLoadOp(deviceStruct.stencilLoadOp, pipelineStruct.stencilLoadOp, CreateScope("stencilLoadOp"));
+        validate_VkAttachmentStoreOp(deviceStruct.stencilStoreOp, pipelineStruct.stencilStoreOp, CreateScope("stencilStoreOp"));
+        validate_VkImageLayout(deviceStruct.initialLayout, pipelineStruct.initialLayout, CreateScope("initialLayout"));
+        validate_VkImageLayout(deviceStruct.finalLayout, pipelineStruct.finalLayout, CreateScope("finalLayout"));
+    }
+
+    void validate_VkAttachmentDescription2_contents(const VkAttachmentDescription2* deviceStruct,
+                                                    const VkAttachmentDescription2* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkAttachmentDescription2_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkAttachmentDescriptionStencilLayout_contents(const VkAttachmentDescriptionStencilLayout& deviceStruct,
+                                                                const VkAttachmentDescriptionStencilLayout& pipelineStruct,
+                                                                const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkImageLayout(deviceStruct.stencilInitialLayout, pipelineStruct.stencilInitialLayout,
+                               CreateScope("stencilInitialLayout"));
+        validate_VkImageLayout(deviceStruct.stencilFinalLayout, pipelineStruct.stencilFinalLayout,
+                               CreateScope("stencilFinalLayout"));
+    }
+
+    void validate_VkAttachmentDescriptionStencilLayout_contents(const VkAttachmentDescriptionStencilLayout* deviceStruct,
+                                                                const VkAttachmentDescriptionStencilLayout* pipelineStruct,
+                                                                const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkAttachmentDescriptionStencilLayout_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkAttachmentReference2_contents(const VkAttachmentReference2& deviceStruct,
+                                                  const VkAttachmentReference2& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint32_t(deviceStruct.attachment, pipelineStruct.attachment, CreateScope("attachment"));
+        validate_VkImageLayout(deviceStruct.layout, pipelineStruct.layout, CreateScope("layout"));
+        validate_VkImageAspectFlags(deviceStruct.aspectMask, pipelineStruct.aspectMask, CreateScope("aspectMask"));
+    }
+
+    void validate_VkAttachmentReference2_contents(const VkAttachmentReference2* deviceStruct,
+                                                  const VkAttachmentReference2* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkAttachmentReference2_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkAttachmentReferenceStencilLayout_contents(const VkAttachmentReferenceStencilLayout& deviceStruct,
+                                                              const VkAttachmentReferenceStencilLayout& pipelineStruct,
+                                                              const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkImageLayout(deviceStruct.stencilLayout, pipelineStruct.stencilLayout, CreateScope("stencilLayout"));
+    }
+
+    void validate_VkAttachmentReferenceStencilLayout_contents(const VkAttachmentReferenceStencilLayout* deviceStruct,
+                                                              const VkAttachmentReferenceStencilLayout* pipelineStruct,
+                                                              const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkAttachmentReferenceStencilLayout_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkSubpassDescription2_contents(const VkSubpassDescription2& deviceStruct,
+                                                 const VkSubpassDescription2& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkSubpassDescriptionFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_VkPipelineBindPoint(deviceStruct.pipelineBindPoint, pipelineStruct.pipelineBindPoint,
+                                     CreateScope("pipelineBindPoint"));
+        validate_uint32_t(deviceStruct.viewMask, pipelineStruct.viewMask, CreateScope("viewMask"));
+        validate_uint32_t(deviceStruct.inputAttachmentCount, pipelineStruct.inputAttachmentCount,
+                          CreateScope("inputAttachmentCount"));
+        {
+            if (deviceStruct.pInputAttachments != nullptr && pipelineStruct.pInputAttachments != nullptr) {
+                size_t minCount = std::min(deviceStruct.inputAttachmentCount, pipelineStruct.inputAttachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkAttachmentReference2(deviceStruct.pInputAttachments[i], pipelineStruct.pInputAttachments[i],
+                                                    CreateScope("pInputAttachments"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.colorAttachmentCount, pipelineStruct.colorAttachmentCount,
+                          CreateScope("colorAttachmentCount"));
+        {
+            if (deviceStruct.pColorAttachments != nullptr && pipelineStruct.pColorAttachments != nullptr) {
+                size_t minCount = std::min(deviceStruct.colorAttachmentCount, pipelineStruct.colorAttachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkAttachmentReference2(deviceStruct.pColorAttachments[i], pipelineStruct.pColorAttachments[i],
+                                                    CreateScope("pColorAttachments"));
+                }
+            }
+        }
+
+        {
+            if (deviceStruct.pResolveAttachments != nullptr && pipelineStruct.pResolveAttachments != nullptr) {
+                size_t minCount = std::min(deviceStruct.colorAttachmentCount, pipelineStruct.colorAttachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkAttachmentReference2(deviceStruct.pResolveAttachments[i], pipelineStruct.pResolveAttachments[i],
+                                                    CreateScope("pResolveAttachments"));
+                }
+            }
+        }
+
+        if (deviceStruct.pDepthStencilAttachment != nullptr && pipelineStruct.pDepthStencilAttachment != nullptr) {
+            validate_VkAttachmentReference2(*deviceStruct.pDepthStencilAttachment, *pipelineStruct.pDepthStencilAttachment,
+                                            CreateScope("pDepthStencilAttachment"));
+        } else if (deviceStruct.pDepthStencilAttachment == nullptr && pipelineStruct.pDepthStencilAttachment != nullptr) {
+            Error() << "pDepthStencilAttachment is null in device create info";
+        } else if (deviceStruct.pDepthStencilAttachment != nullptr && pipelineStruct.pDepthStencilAttachment == nullptr) {
+            Error() << "pDepthStencilAttachment is null in pipeline info";
+        }
+        validate_uint32_t(deviceStruct.preserveAttachmentCount, pipelineStruct.preserveAttachmentCount,
+                          CreateScope("preserveAttachmentCount"));
+        {
+            if (deviceStruct.pPreserveAttachments != nullptr && pipelineStruct.pPreserveAttachments != nullptr) {
+                size_t minCount = std::min(deviceStruct.preserveAttachmentCount, pipelineStruct.preserveAttachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_uint32_t(deviceStruct.pPreserveAttachments[i], pipelineStruct.pPreserveAttachments[i],
+                                      CreateScope("pPreserveAttachments"));
+                }
+            }
+        }
+    }
+
+    void validate_VkSubpassDescription2_contents(const VkSubpassDescription2* deviceStruct,
+                                                 const VkSubpassDescription2* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSubpassDescription2_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkFragmentShadingRateAttachmentInfoKHR_contents(const VkFragmentShadingRateAttachmentInfoKHR& deviceStruct,
+                                                                  const VkFragmentShadingRateAttachmentInfoKHR& pipelineStruct,
+                                                                  const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        if (deviceStruct.pFragmentShadingRateAttachment != nullptr && pipelineStruct.pFragmentShadingRateAttachment != nullptr) {
+            validate_VkAttachmentReference2(*deviceStruct.pFragmentShadingRateAttachment,
+                                            *pipelineStruct.pFragmentShadingRateAttachment,
+                                            CreateScope("pFragmentShadingRateAttachment"));
+        } else if (deviceStruct.pFragmentShadingRateAttachment == nullptr &&
+                   pipelineStruct.pFragmentShadingRateAttachment != nullptr) {
+            Error() << "pFragmentShadingRateAttachment is null in device create info";
+        } else if (deviceStruct.pFragmentShadingRateAttachment != nullptr &&
+                   pipelineStruct.pFragmentShadingRateAttachment == nullptr) {
+            Error() << "pFragmentShadingRateAttachment is null in pipeline info";
+        }
+        validate_VkExtent2D_contents(deviceStruct.shadingRateAttachmentTexelSize, pipelineStruct.shadingRateAttachmentTexelSize,
+                                     CreateScope("shadingRateAttachmentTexelSize"));
+    }
+
+    void validate_VkFragmentShadingRateAttachmentInfoKHR_contents(const VkFragmentShadingRateAttachmentInfoKHR* deviceStruct,
+                                                                  const VkFragmentShadingRateAttachmentInfoKHR* pipelineStruct,
+                                                                  const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkFragmentShadingRateAttachmentInfoKHR_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkSubpassDescriptionDepthStencilResolve_contents(const VkSubpassDescriptionDepthStencilResolve& deviceStruct,
+                                                                   const VkSubpassDescriptionDepthStencilResolve& pipelineStruct,
+                                                                   const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        if (deviceStruct.depthResolveMode != pipelineStruct.depthResolveMode) {
+            Error() << "Data mismatch in VkSubpassDescriptionDepthStencilResolve.depthResolveMode";
+        }
+
+        if (deviceStruct.stencilResolveMode != pipelineStruct.stencilResolveMode) {
+            Error() << "Data mismatch in VkSubpassDescriptionDepthStencilResolve.stencilResolveMode";
+        }
+
+        if (deviceStruct.pDepthStencilResolveAttachment != nullptr && pipelineStruct.pDepthStencilResolveAttachment != nullptr) {
+            validate_VkAttachmentReference2(*deviceStruct.pDepthStencilResolveAttachment,
+                                            *pipelineStruct.pDepthStencilResolveAttachment,
+                                            CreateScope("pDepthStencilResolveAttachment"));
+        } else if (deviceStruct.pDepthStencilResolveAttachment == nullptr &&
+                   pipelineStruct.pDepthStencilResolveAttachment != nullptr) {
+            Error() << "pDepthStencilResolveAttachment is null in device create info";
+        } else if (deviceStruct.pDepthStencilResolveAttachment != nullptr &&
+                   pipelineStruct.pDepthStencilResolveAttachment == nullptr) {
+            Error() << "pDepthStencilResolveAttachment is null in pipeline info";
+        }
+    }
+
+    void validate_VkSubpassDescriptionDepthStencilResolve_contents(const VkSubpassDescriptionDepthStencilResolve* deviceStruct,
+                                                                   const VkSubpassDescriptionDepthStencilResolve* pipelineStruct,
+                                                                   const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSubpassDescriptionDepthStencilResolve_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkSubpassDependency2_contents(const VkSubpassDependency2& deviceStruct,
+                                                const VkSubpassDependency2& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_uint32_t(deviceStruct.srcSubpass, pipelineStruct.srcSubpass, CreateScope("srcSubpass"));
+        validate_uint32_t(deviceStruct.dstSubpass, pipelineStruct.dstSubpass, CreateScope("dstSubpass"));
+        validate_VkPipelineStageFlags(deviceStruct.srcStageMask, pipelineStruct.srcStageMask, CreateScope("srcStageMask"));
+        validate_VkPipelineStageFlags(deviceStruct.dstStageMask, pipelineStruct.dstStageMask, CreateScope("dstStageMask"));
+        validate_VkAccessFlags(deviceStruct.srcAccessMask, pipelineStruct.srcAccessMask, CreateScope("srcAccessMask"));
+        validate_VkAccessFlags(deviceStruct.dstAccessMask, pipelineStruct.dstAccessMask, CreateScope("dstAccessMask"));
+        validate_VkDependencyFlags(deviceStruct.dependencyFlags, pipelineStruct.dependencyFlags, CreateScope("dependencyFlags"));
+        validate_int32_t(deviceStruct.viewOffset, pipelineStruct.viewOffset, CreateScope("viewOffset"));
+    }
+
+    void validate_VkSubpassDependency2_contents(const VkSubpassDependency2* deviceStruct,
+                                                const VkSubpassDependency2* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkSubpassDependency2_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkMemoryBarrier2_contents(const VkMemoryBarrier2& deviceStruct, const VkMemoryBarrier2& pipelineStruct,
+                                            const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkPipelineStageFlags2(deviceStruct.srcStageMask, pipelineStruct.srcStageMask, CreateScope("srcStageMask"));
+        validate_VkAccessFlags2(deviceStruct.srcAccessMask, pipelineStruct.srcAccessMask, CreateScope("srcAccessMask"));
+        validate_VkPipelineStageFlags2(deviceStruct.dstStageMask, pipelineStruct.dstStageMask, CreateScope("dstStageMask"));
+        validate_VkAccessFlags2(deviceStruct.dstAccessMask, pipelineStruct.dstAccessMask, CreateScope("dstAccessMask"));
+    }
+
+    void validate_VkMemoryBarrier2_contents(const VkMemoryBarrier2* deviceStruct, const VkMemoryBarrier2* pipelineStruct,
+                                            const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkMemoryBarrier2_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkRenderPassCreateInfo2_contents(const VkRenderPassCreateInfo2& deviceStruct,
+                                                   const VkRenderPassCreateInfo2& pipelineStruct, const LocationScope& l) {
+        validate_VkStructureType(deviceStruct.sType, pipelineStruct.sType, CreateScope("sType"));
+        validate_VkRenderPassCreateFlags(deviceStruct.flags, pipelineStruct.flags, CreateScope("flags"));
+        validate_uint32_t(deviceStruct.attachmentCount, pipelineStruct.attachmentCount, CreateScope("attachmentCount"));
+        {
+            if (deviceStruct.pAttachments != nullptr && pipelineStruct.pAttachments != nullptr) {
+                size_t minCount = std::min(deviceStruct.attachmentCount, pipelineStruct.attachmentCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkAttachmentDescription2(deviceStruct.pAttachments[i], pipelineStruct.pAttachments[i],
+                                                      CreateScope("pAttachments"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.subpassCount, pipelineStruct.subpassCount, CreateScope("subpassCount"));
+        {
+            if (deviceStruct.pSubpasses != nullptr && pipelineStruct.pSubpasses != nullptr) {
+                size_t minCount = std::min(deviceStruct.subpassCount, pipelineStruct.subpassCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkSubpassDescription2(deviceStruct.pSubpasses[i], pipelineStruct.pSubpasses[i],
+                                                   CreateScope("pSubpasses"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.dependencyCount, pipelineStruct.dependencyCount, CreateScope("dependencyCount"));
+        {
+            if (deviceStruct.pDependencies != nullptr && pipelineStruct.pDependencies != nullptr) {
+                size_t minCount = std::min(deviceStruct.dependencyCount, pipelineStruct.dependencyCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_VkSubpassDependency2(deviceStruct.pDependencies[i], pipelineStruct.pDependencies[i],
+                                                  CreateScope("pDependencies"));
+                }
+            }
+        }
+        validate_uint32_t(deviceStruct.correlatedViewMaskCount, pipelineStruct.correlatedViewMaskCount,
+                          CreateScope("correlatedViewMaskCount"));
+        {
+            if (deviceStruct.pCorrelatedViewMasks != nullptr && pipelineStruct.pCorrelatedViewMasks != nullptr) {
+                size_t minCount = std::min(deviceStruct.correlatedViewMaskCount, pipelineStruct.correlatedViewMaskCount);
+                for (size_t i = 0; i < minCount; i++) {
+                    validate_uint32_t(deviceStruct.pCorrelatedViewMasks[i], pipelineStruct.pCorrelatedViewMasks[i],
+                                      CreateScope("pCorrelatedViewMasks"));
+                }
+            }
+        }
+    }
+
+    void validate_VkRenderPassCreateInfo2_contents(const VkRenderPassCreateInfo2* deviceStruct,
+                                                   const VkRenderPassCreateInfo2* pipelineStruct, const LocationScope& l) {
+        if (deviceStruct != nullptr && pipelineStruct != nullptr) {
+            validate_VkRenderPassCreateInfo2_contents(*deviceStruct, *pipelineStruct, l);
+        } else if (deviceStruct == nullptr && pipelineStruct != nullptr) {
+            Error() << "member is null in device create info";
+        } else if (deviceStruct != nullptr && pipelineStruct == nullptr) {
+            Error() << "member is null in pipeline info";
+        }
+    }
+
+    void validate_VkPipelineShaderStageCreateInfo(const VkPipelineShaderStageCreateInfo& deviceStruct,
+                                                  const VkPipelineShaderStageCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkPipelineShaderStageCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkDebugUtilsObjectNameInfoEXT>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkDebugUtilsObjectNameInfoEXT>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT";
+                    } else {
+                        validate_VkDebugUtilsObjectNameInfoEXT_contents(*devicePNext, *pipelinePNext,
+                                                                        CreateScope("pNext<VkDebugUtilsObjectNameInfoEXT>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_ROBUSTNESS_CREATE_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkPipelineRobustnessCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkPipelineRobustnessCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_ROBUSTNESS_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_ROBUSTNESS_CREATE_INFO";
+                    } else {
+                        validate_VkPipelineRobustnessCreateInfo_contents(*devicePNext, *pipelinePNext,
+                                                                         CreateScope("pNext<VkPipelineRobustnessCreateInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkPipelineShaderStageRequiredSubgroupSizeCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkPipelineShaderStageRequiredSubgroupSizeCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by "
+                                   "VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by "
+                                   "VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO";
+                    } else {
+                        validate_VkPipelineShaderStageRequiredSubgroupSizeCreateInfo_contents(
+                            *devicePNext, *pipelinePNext,
+                            CreateScope("pNext<VkPipelineShaderStageRequiredSubgroupSizeCreateInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkValidationFeaturesEXT>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkValidationFeaturesEXT>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT";
+                    } else {
+                        validate_VkValidationFeaturesEXT_contents(*devicePNext, *pipelinePNext,
+                                                                  CreateScope("pNext<VkValidationFeaturesEXT>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkPipelineShaderStageCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkPipelineShaderStageCreateInfo: "
+                                << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkPipelineVertexInputStateCreateInfo(const VkPipelineVertexInputStateCreateInfo& deviceStruct,
+                                                       const VkPipelineVertexInputStateCreateInfo& pipelineStruct,
+                                                       const LocationScope& l) {
+        validate_VkPipelineVertexInputStateCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_DIVISOR_STATE_CREATE_INFO: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkPipelineVertexInputDivisorStateCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkPipelineVertexInputDivisorStateCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_DIVISOR_STATE_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error()
+                            << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_DIVISOR_STATE_CREATE_INFO";
+                    } else {
+                        validate_VkPipelineVertexInputDivisorStateCreateInfo_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkPipelineVertexInputDivisorStateCreateInfo>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkPipelineVertexInputStateCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkPipelineVertexInputStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkPipelineInputAssemblyStateCreateInfo(const VkPipelineInputAssemblyStateCreateInfo& deviceStruct,
+                                                         const VkPipelineInputAssemblyStateCreateInfo& pipelineStruct,
+                                                         const LocationScope& l) {
+        validate_VkPipelineInputAssemblyStateCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkPipelineInputAssemblyStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkPipelineInputAssemblyStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkPipelineTessellationStateCreateInfo(const VkPipelineTessellationStateCreateInfo& deviceStruct,
+                                                        const VkPipelineTessellationStateCreateInfo& pipelineStruct,
+                                                        const LocationScope& l) {
+        validate_VkPipelineTessellationStateCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_DOMAIN_ORIGIN_STATE_CREATE_INFO: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkPipelineTessellationDomainOriginStateCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkPipelineTessellationDomainOriginStateCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by "
+                                   "VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_DOMAIN_ORIGIN_STATE_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by "
+                                   "VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_DOMAIN_ORIGIN_STATE_CREATE_INFO";
+                    } else {
+                        validate_VkPipelineTessellationDomainOriginStateCreateInfo_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkPipelineTessellationDomainOriginStateCreateInfo>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkPipelineTessellationStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkPipelineTessellationStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkPipelineViewportStateCreateInfo(const VkPipelineViewportStateCreateInfo& deviceStruct,
+                                                    const VkPipelineViewportStateCreateInfo& pipelineStruct,
+                                                    const LocationScope& l) {
+        validate_VkPipelineViewportStateCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkPipelineViewportStateCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkPipelineViewportStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkPipelineRasterizationStateCreateInfo(const VkPipelineRasterizationStateCreateInfo& deviceStruct,
+                                                         const VkPipelineRasterizationStateCreateInfo& pipelineStruct,
+                                                         const LocationScope& l) {
+        validate_VkPipelineRasterizationStateCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_CONSERVATIVE_STATE_CREATE_INFO_EXT: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkPipelineRasterizationConservativeStateCreateInfoEXT>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkPipelineRasterizationConservativeStateCreateInfoEXT>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by "
+                                   "VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_CONSERVATIVE_STATE_CREATE_INFO_EXT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by "
+                                   "VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_CONSERVATIVE_STATE_CREATE_INFO_EXT";
+                    } else {
+                        validate_VkPipelineRasterizationConservativeStateCreateInfoEXT_contents(
+                            *devicePNext, *pipelinePNext,
+                            CreateScope("pNext<VkPipelineRasterizationConservativeStateCreateInfoEXT>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_DEPTH_CLIP_STATE_CREATE_INFO_EXT: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkPipelineRasterizationDepthClipStateCreateInfoEXT>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkPipelineRasterizationDepthClipStateCreateInfoEXT>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by "
+                                   "VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_DEPTH_CLIP_STATE_CREATE_INFO_EXT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by "
+                                   "VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_DEPTH_CLIP_STATE_CREATE_INFO_EXT";
+                    } else {
+                        validate_VkPipelineRasterizationDepthClipStateCreateInfoEXT_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkPipelineRasterizationDepthClipStateCreateInfoEXT>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_LINE_STATE_CREATE_INFO: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkPipelineRasterizationLineStateCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkPipelineRasterizationLineStateCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_LINE_STATE_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_LINE_STATE_CREATE_INFO";
+                    } else {
+                        validate_VkPipelineRasterizationLineStateCreateInfo_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkPipelineRasterizationLineStateCreateInfo>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkPipelineRasterizationStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkPipelineRasterizationStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkSampleLocationsInfoEXT(const VkSampleLocationsInfoEXT& deviceStruct,
+                                           const VkSampleLocationsInfoEXT& pipelineStruct, const LocationScope& l) {
+        validate_VkSampleLocationsInfoEXT_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkSampleLocationsInfoEXT: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkSampleLocationsInfoEXT: " << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkPipelineMultisampleStateCreateInfo(const VkPipelineMultisampleStateCreateInfo& deviceStruct,
+                                                       const VkPipelineMultisampleStateCreateInfo& pipelineStruct,
+                                                       const LocationScope& l) {
+        validate_VkPipelineMultisampleStateCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_PIPELINE_SAMPLE_LOCATIONS_STATE_CREATE_INFO_EXT: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkPipelineSampleLocationsStateCreateInfoEXT>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkPipelineSampleLocationsStateCreateInfoEXT>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_SAMPLE_LOCATIONS_STATE_CREATE_INFO_EXT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error()
+                            << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_SAMPLE_LOCATIONS_STATE_CREATE_INFO_EXT";
+                    } else {
+                        validate_VkPipelineSampleLocationsStateCreateInfoEXT_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkPipelineSampleLocationsStateCreateInfoEXT>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkPipelineMultisampleStateCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkPipelineMultisampleStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkPipelineDepthStencilStateCreateInfo(const VkPipelineDepthStencilStateCreateInfo& deviceStruct,
+                                                        const VkPipelineDepthStencilStateCreateInfo& pipelineStruct,
+                                                        const LocationScope& l) {
+        validate_VkPipelineDepthStencilStateCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkPipelineDepthStencilStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkPipelineDepthStencilStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkPipelineColorBlendStateCreateInfo(const VkPipelineColorBlendStateCreateInfo& deviceStruct,
+                                                      const VkPipelineColorBlendStateCreateInfo& pipelineStruct,
+                                                      const LocationScope& l) {
+        validate_VkPipelineColorBlendStateCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_ADVANCED_STATE_CREATE_INFO_EXT: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkPipelineColorBlendAdvancedStateCreateInfoEXT>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkPipelineColorBlendAdvancedStateCreateInfoEXT>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error()
+                            << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_ADVANCED_STATE_CREATE_INFO_EXT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by "
+                                   "VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_ADVANCED_STATE_CREATE_INFO_EXT";
+                    } else {
+                        validate_VkPipelineColorBlendAdvancedStateCreateInfoEXT_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkPipelineColorBlendAdvancedStateCreateInfoEXT>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_COLOR_WRITE_CREATE_INFO_EXT: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkPipelineColorWriteCreateInfoEXT>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkPipelineColorWriteCreateInfoEXT>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_COLOR_WRITE_CREATE_INFO_EXT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_COLOR_WRITE_CREATE_INFO_EXT";
+                    } else {
+                        validate_VkPipelineColorWriteCreateInfoEXT_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkPipelineColorWriteCreateInfoEXT>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkPipelineColorBlendStateCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkPipelineColorBlendStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkPipelineDynamicStateCreateInfo(const VkPipelineDynamicStateCreateInfo& deviceStruct,
+                                                   const VkPipelineDynamicStateCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkPipelineDynamicStateCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkPipelineDynamicStateCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkPipelineDynamicStateCreateInfo: "
+                                << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkGraphicsPipelineCreateInfo(const VkGraphicsPipelineCreateInfo& deviceStruct,
+                                               const VkGraphicsPipelineCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkGraphicsPipelineCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkPipelineCreateFlags2CreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkPipelineCreateFlags2CreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO";
+                    } else {
+                        validate_VkPipelineCreateFlags2CreateInfo_contents(*devicePNext, *pipelinePNext,
+                                                                           CreateScope("pNext<VkPipelineCreateFlags2CreateInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_CREATION_FEEDBACK_CREATE_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkPipelineCreationFeedbackCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkPipelineCreationFeedbackCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_CREATION_FEEDBACK_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_CREATION_FEEDBACK_CREATE_INFO";
+                    } else {
+                        validate_VkPipelineCreationFeedbackCreateInfo_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkPipelineCreationFeedbackCreateInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_DISCARD_RECTANGLE_STATE_CREATE_INFO_EXT: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkPipelineDiscardRectangleStateCreateInfoEXT>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkPipelineDiscardRectangleStateCreateInfoEXT>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error()
+                            << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_DISCARD_RECTANGLE_STATE_CREATE_INFO_EXT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error()
+                            << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_DISCARD_RECTANGLE_STATE_CREATE_INFO_EXT";
+                    } else {
+                        validate_VkPipelineDiscardRectangleStateCreateInfoEXT_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkPipelineDiscardRectangleStateCreateInfoEXT>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_FRAGMENT_SHADING_RATE_STATE_CREATE_INFO_KHR: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkPipelineFragmentShadingRateStateCreateInfoKHR>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkPipelineFragmentShadingRateStateCreateInfoKHR>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by "
+                                   "VK_STRUCTURE_TYPE_PIPELINE_FRAGMENT_SHADING_RATE_STATE_CREATE_INFO_KHR";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by "
+                                   "VK_STRUCTURE_TYPE_PIPELINE_FRAGMENT_SHADING_RATE_STATE_CREATE_INFO_KHR";
+                    } else {
+                        validate_VkPipelineFragmentShadingRateStateCreateInfoKHR_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkPipelineFragmentShadingRateStateCreateInfoKHR>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_OFFLINE_CREATE_INFO: {
+                    // No validation for VkPipelineOfflineCreateInfo
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkPipelineRenderingCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkPipelineRenderingCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO";
+                    } else {
+                        validate_VkPipelineRenderingCreateInfo_contents(*devicePNext, *pipelinePNext,
+                                                                        CreateScope("pNext<VkPipelineRenderingCreateInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_ROBUSTNESS_CREATE_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkPipelineRobustnessCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkPipelineRobustnessCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_ROBUSTNESS_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_ROBUSTNESS_CREATE_INFO";
+                    } else {
+                        validate_VkPipelineRobustnessCreateInfo_contents(*devicePNext, *pipelinePNext,
+                                                                         CreateScope("pNext<VkPipelineRobustnessCreateInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_LOCATION_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkRenderingAttachmentLocationInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkRenderingAttachmentLocationInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_LOCATION_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_LOCATION_INFO";
+                    } else {
+                        validate_VkRenderingAttachmentLocationInfo_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkRenderingAttachmentLocationInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_RENDERING_INPUT_ATTACHMENT_INDEX_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkRenderingInputAttachmentIndexInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkRenderingInputAttachmentIndexInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_RENDERING_INPUT_ATTACHMENT_INDEX_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_RENDERING_INPUT_ATTACHMENT_INDEX_INFO";
+                    } else {
+                        validate_VkRenderingInputAttachmentIndexInfo_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkRenderingInputAttachmentIndexInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkValidationFeaturesEXT>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkValidationFeaturesEXT>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT";
+                    } else {
+                        validate_VkValidationFeaturesEXT_contents(*devicePNext, *pipelinePNext,
+                                                                  CreateScope("pNext<VkValidationFeaturesEXT>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkGraphicsPipelineCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkGraphicsPipelineCreateInfo: " << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkComputePipelineCreateInfo(const VkComputePipelineCreateInfo& deviceStruct,
+                                              const VkComputePipelineCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkComputePipelineCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkPipelineCreateFlags2CreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkPipelineCreateFlags2CreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_CREATE_FLAGS_2_CREATE_INFO";
+                    } else {
+                        validate_VkPipelineCreateFlags2CreateInfo_contents(*devicePNext, *pipelinePNext,
+                                                                           CreateScope("pNext<VkPipelineCreateFlags2CreateInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_CREATION_FEEDBACK_CREATE_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkPipelineCreationFeedbackCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkPipelineCreationFeedbackCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_CREATION_FEEDBACK_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_CREATION_FEEDBACK_CREATE_INFO";
+                    } else {
+                        validate_VkPipelineCreationFeedbackCreateInfo_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkPipelineCreationFeedbackCreateInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_OFFLINE_CREATE_INFO: {
+                    // No validation for VkPipelineOfflineCreateInfo
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_PIPELINE_ROBUSTNESS_CREATE_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkPipelineRobustnessCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkPipelineRobustnessCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_ROBUSTNESS_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_PIPELINE_ROBUSTNESS_CREATE_INFO";
+                    } else {
+                        validate_VkPipelineRobustnessCreateInfo_contents(*devicePNext, *pipelinePNext,
+                                                                         CreateScope("pNext<VkPipelineRobustnessCreateInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkValidationFeaturesEXT>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkValidationFeaturesEXT>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT";
+                    } else {
+                        validate_VkValidationFeaturesEXT_contents(*devicePNext, *pipelinePNext,
+                                                                  CreateScope("pNext<VkValidationFeaturesEXT>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkComputePipelineCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkComputePipelineCreateInfo: " << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkSamplerYcbcrConversionCreateInfo(const VkSamplerYcbcrConversionCreateInfo& deviceStruct,
+                                                     const VkSamplerYcbcrConversionCreateInfo& pipelineStruct,
+                                                     const LocationScope& l) {
+        validate_VkSamplerYcbcrConversionCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+#ifdef VK_USE_PLATFORM_SCREEN_QNX
+
+                case VK_STRUCTURE_TYPE_EXTERNAL_FORMAT_QNX: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkExternalFormatQNX>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkExternalFormatQNX>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_EXTERNAL_FORMAT_QNX";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_EXTERNAL_FORMAT_QNX";
+                    } else {
+                        validate_VkExternalFormatQNX_contents(*devicePNext, *pipelinePNext,
+                                                              CreateScope("pNext<VkExternalFormatQNX>"));
+                    }
+                    break;
+                }
+#endif  // VK_USE_PLATFORM_SCREEN_QNX
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkSamplerYcbcrConversionCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkSamplerYcbcrConversionCreateInfo: "
+                                << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkSamplerCreateInfo(const VkSamplerCreateInfo& deviceStruct, const VkSamplerCreateInfo& pipelineStruct,
+                                      const LocationScope& l) {
+        validate_VkSamplerCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkDebugUtilsObjectNameInfoEXT>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkDebugUtilsObjectNameInfoEXT>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT";
+                    } else {
+                        validate_VkDebugUtilsObjectNameInfoEXT_contents(*devicePNext, *pipelinePNext,
+                                                                        CreateScope("pNext<VkDebugUtilsObjectNameInfoEXT>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_SAMPLER_CUSTOM_BORDER_COLOR_CREATE_INFO_EXT: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkSamplerCustomBorderColorCreateInfoEXT>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkSamplerCustomBorderColorCreateInfoEXT>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_SAMPLER_CUSTOM_BORDER_COLOR_CREATE_INFO_EXT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_SAMPLER_CUSTOM_BORDER_COLOR_CREATE_INFO_EXT";
+                    } else {
+                        validate_VkSamplerCustomBorderColorCreateInfoEXT_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkSamplerCustomBorderColorCreateInfoEXT>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_SAMPLER_REDUCTION_MODE_CREATE_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkSamplerReductionModeCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkSamplerReductionModeCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_SAMPLER_REDUCTION_MODE_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_SAMPLER_REDUCTION_MODE_CREATE_INFO";
+                    } else {
+                        validate_VkSamplerReductionModeCreateInfo_contents(*devicePNext, *pipelinePNext,
+                                                                           CreateScope("pNext<VkSamplerReductionModeCreateInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_SAMPLER_YCBCR_CONVERSION_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkSamplerYcbcrConversionInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkSamplerYcbcrConversionInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_SAMPLER_YCBCR_CONVERSION_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_SAMPLER_YCBCR_CONVERSION_INFO";
+                    } else {
+                        validate_VkSamplerYcbcrConversionInfo_contents(*devicePNext, *pipelinePNext,
+                                                                       CreateScope("pNext<VkSamplerYcbcrConversionInfo>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkSamplerCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkSamplerCreateInfo: " << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkDescriptorSetLayoutCreateInfo(const VkDescriptorSetLayoutCreateInfo& deviceStruct,
+                                                  const VkDescriptorSetLayoutCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkDescriptorSetLayoutCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkDescriptorSetLayoutBindingFlagsCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkDescriptorSetLayoutBindingFlagsCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error()
+                            << "pipeline pnext not extended by VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO";
+                    } else {
+                        validate_VkDescriptorSetLayoutBindingFlagsCreateInfo_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkDescriptorSetLayoutBindingFlagsCreateInfo>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkDescriptorSetLayoutCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkDescriptorSetLayoutCreateInfo: "
+                                << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkPipelineLayoutCreateInfo(const VkPipelineLayoutCreateInfo& deviceStruct,
+                                             const VkPipelineLayoutCreateInfo& pipelineStruct, const LocationScope& l) {
+        validate_VkPipelineLayoutCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkPipelineLayoutCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkPipelineLayoutCreateInfo: " << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkRenderPassCreateInfo(const VkRenderPassCreateInfo& deviceStruct, const VkRenderPassCreateInfo& pipelineStruct,
+                                         const LocationScope& l) {
+        validate_VkRenderPassCreateInfo_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_RENDER_PASS_INPUT_ATTACHMENT_ASPECT_CREATE_INFO: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkRenderPassInputAttachmentAspectCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkRenderPassInputAttachmentAspectCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_RENDER_PASS_INPUT_ATTACHMENT_ASPECT_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error()
+                            << "pipeline pnext not extended by VK_STRUCTURE_TYPE_RENDER_PASS_INPUT_ATTACHMENT_ASPECT_CREATE_INFO";
+                    } else {
+                        validate_VkRenderPassInputAttachmentAspectCreateInfo_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkRenderPassInputAttachmentAspectCreateInfo>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_RENDER_PASS_MULTIVIEW_CREATE_INFO: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkRenderPassMultiviewCreateInfo>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkRenderPassMultiviewCreateInfo>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_RENDER_PASS_MULTIVIEW_CREATE_INFO";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_RENDER_PASS_MULTIVIEW_CREATE_INFO";
+                    } else {
+                        validate_VkRenderPassMultiviewCreateInfo_contents(*devicePNext, *pipelinePNext,
+                                                                          CreateScope("pNext<VkRenderPassMultiviewCreateInfo>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkRenderPassCreateInfo: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkRenderPassCreateInfo: " << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkAttachmentDescription2(const VkAttachmentDescription2& deviceStruct,
+                                           const VkAttachmentDescription2& pipelineStruct, const LocationScope& l) {
+        validate_VkAttachmentDescription2_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_ATTACHMENT_DESCRIPTION_STENCIL_LAYOUT: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkAttachmentDescriptionStencilLayout>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkAttachmentDescriptionStencilLayout>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_ATTACHMENT_DESCRIPTION_STENCIL_LAYOUT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_ATTACHMENT_DESCRIPTION_STENCIL_LAYOUT";
+                    } else {
+                        validate_VkAttachmentDescriptionStencilLayout_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkAttachmentDescriptionStencilLayout>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkAttachmentDescription2: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkAttachmentDescription2: " << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkAttachmentReference2(const VkAttachmentReference2& deviceStruct, const VkAttachmentReference2& pipelineStruct,
+                                         const LocationScope& l) {
+        validate_VkAttachmentReference2_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_ATTACHMENT_REFERENCE_STENCIL_LAYOUT: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkAttachmentReferenceStencilLayout>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkAttachmentReferenceStencilLayout>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_ATTACHMENT_REFERENCE_STENCIL_LAYOUT";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_ATTACHMENT_REFERENCE_STENCIL_LAYOUT";
+                    } else {
+                        validate_VkAttachmentReferenceStencilLayout_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkAttachmentReferenceStencilLayout>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkAttachmentReference2: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkAttachmentReference2: " << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkSubpassDescription2(const VkSubpassDescription2& deviceStruct, const VkSubpassDescription2& pipelineStruct,
+                                        const LocationScope& l) {
+        validate_VkSubpassDescription2_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_FRAGMENT_SHADING_RATE_ATTACHMENT_INFO_KHR: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkFragmentShadingRateAttachmentInfoKHR>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkFragmentShadingRateAttachmentInfoKHR>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_FRAGMENT_SHADING_RATE_ATTACHMENT_INFO_KHR";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_FRAGMENT_SHADING_RATE_ATTACHMENT_INFO_KHR";
+                    } else {
+                        validate_VkFragmentShadingRateAttachmentInfoKHR_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkFragmentShadingRateAttachmentInfoKHR>"));
+                    }
+                    break;
+                }
+
+                case VK_STRUCTURE_TYPE_SUBPASS_DESCRIPTION_DEPTH_STENCIL_RESOLVE: {
+                    const auto devicePNext =
+                        vku::FindStructInPNextChain<VkSubpassDescriptionDepthStencilResolve>(deviceStruct.pNext);
+                    const auto pipelinePNext =
+                        vku::FindStructInPNextChain<VkSubpassDescriptionDepthStencilResolve>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_SUBPASS_DESCRIPTION_DEPTH_STENCIL_RESOLVE";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_SUBPASS_DESCRIPTION_DEPTH_STENCIL_RESOLVE";
+                    } else {
+                        validate_VkSubpassDescriptionDepthStencilResolve_contents(
+                            *devicePNext, *pipelinePNext, CreateScope("pNext<VkSubpassDescriptionDepthStencilResolve>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkSubpassDescription2: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkSubpassDescription2: " << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkSubpassDependency2(const VkSubpassDependency2& deviceStruct, const VkSubpassDependency2& pipelineStruct,
+                                       const LocationScope& l) {
+        validate_VkSubpassDependency2_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                case VK_STRUCTURE_TYPE_MEMORY_BARRIER_2: {
+                    const auto devicePNext = vku::FindStructInPNextChain<VkMemoryBarrier2>(deviceStruct.pNext);
+                    const auto pipelinePNext = vku::FindStructInPNextChain<VkMemoryBarrier2>(pipelineStruct.pNext);
+
+                    if ((devicePNext == nullptr) && (pipelinePNext != nullptr)) {
+                        Error() << "device pnext not extended by VK_STRUCTURE_TYPE_MEMORY_BARRIER_2";
+                    } else if ((devicePNext != nullptr) && (pipelinePNext == nullptr)) {
+                        Error() << "pipeline pnext not extended by VK_STRUCTURE_TYPE_MEMORY_BARRIER_2";
+                    } else {
+                        validate_VkMemoryBarrier2_contents(*devicePNext, *pipelinePNext, CreateScope("pNext<VkMemoryBarrier2>"));
+                    }
+                    break;
+                }
+
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkSubpassDependency2: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkSubpassDependency2: " << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
+
+    void validate_VkRenderPassCreateInfo2(const VkRenderPassCreateInfo2& deviceStruct,
+                                          const VkRenderPassCreateInfo2& pipelineStruct, const LocationScope& l) {
+        validate_VkRenderPassCreateInfo2_contents(deviceStruct, pipelineStruct, l);
+
+        const auto device_pnext_types = CollectPnextTypes(deviceStruct.pNext);
+        const auto pipeline_pnext_types = CollectPnextTypes(pipelineStruct.pNext);
+
+        std::unordered_set<VkStructureType> pnext_types{};
+        pnext_types.insert(device_pnext_types.begin(), device_pnext_types.end());
+        pnext_types.insert(pipeline_pnext_types.begin(), pipeline_pnext_types.end());
+
+        for (const auto pnext_type : pnext_types) {
+            switch (pnext_type) {
+                default:
+                    if (device_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[Device] Invalid structure type extending VkRenderPassCreateInfo2: " << pnext_type;
+                    }
+                    if (pipeline_pnext_types.count(pnext_type) != 0) {
+                        Error() << "[PipelineData] Invalid structure type extending VkRenderPassCreateInfo2: " << pnext_type;
+                    }
+                    break;
+            }
+        }
+    };
 };
 
 }  // namespace pcjson

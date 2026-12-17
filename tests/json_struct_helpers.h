@@ -18,6 +18,7 @@
 #include <vector>       // std::vector
 #include <optional>     // std::optional
 #include <cmath>        // std::isnan
+#include <array>        // std::array
 
 template <typename T>
 uint64_t as_uint64_t(T integral) {

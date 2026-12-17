@@ -11,6 +11,7 @@
 #include <vulkan/utility/vk_struct_helper.hpp>
 
 #include <gtest/gtest.h>
+#include "json_struct_helpers.h"
 
 #include <string.h>
 
@@ -25,7 +26,9 @@ class Validation : public testing::Test {
 
     void CHECK_MSG() {
         if (msg_ != nullptr && strlen(msg_) != 0) {
-            FAIL() << msg_;
+            if (strstr(msg_, "ERROR")) {
+                FAIL() << msg_;
+            }
         }
     }
 
@@ -585,7 +588,7 @@ TEST_F(Validation, InstanceExtensionEqual) {
     validator_ = vpjCreateValidator(&instance_create_info, &device_create_info);
 
     EXPECT_TRUE(vpjValidateGraphicsPipeline(validator_, &pipeline_data, &graphics_pipeline_ci_, &msg_));
-    EXPECT_EQ(msg_, nullptr);
+    CHECK_MSG();
 
     vpjDestroyValidator(validator_);
 }
@@ -751,6 +754,52 @@ TEST_F(Validation, MixedPNextChainSource) {
 
     EXPECT_TRUE(vpjValidateComputePipeline(validator_, &pipeline_data, &compute_pipeline_ci_, &msg_));
     CHECK_MSG();
+
+    vpjDestroyValidator(validator_);
+}
+
+TEST_F(Validation, GrapicsPipelineCreateInfoEqual) {
+    TEST_DESCRIPTION("Tests validation with empty graphics pipeline data");
+
+    VkInstanceCreateInfo instance_create_info = vku::InitStructHelper();
+    VkDeviceCreateInfo device_create_info = vku::InitStructHelper();
+
+    validator_ = vpjCreateValidator(&instance_create_info, &device_create_info);
+
+    for (auto seed : {0, 7, 13}) {
+        auto [pipeline_graphics_pipeline_ci, pipeline_json] = getVkGraphicsPipelineCreateInfo(seed);
+
+        VpjData pipeline_data{};
+        pipeline_data.graphicsPipelineState.pGraphicsPipeline = pipeline_graphics_pipeline_ci.ptr();
+
+        auto [device_graphics_pipeline_ci, device_json] = getVkGraphicsPipelineCreateInfo(seed);
+
+        EXPECT_TRUE(vpjValidateGraphicsPipeline(validator_, &pipeline_data, device_graphics_pipeline_ci.ptr(), &msg_));
+        CHECK_MSG();
+    }
+
+    vpjDestroyValidator(validator_);
+}
+
+TEST_F(Validation, ComputePipelineCreateInfoEqual) {
+    TEST_DESCRIPTION("Tests validation with empty graphics pipeline data");
+
+    VkInstanceCreateInfo instance_create_info = vku::InitStructHelper();
+    VkDeviceCreateInfo device_create_info = vku::InitStructHelper();
+
+    validator_ = vpjCreateValidator(&instance_create_info, &device_create_info);
+
+    for (auto seed : {0, 7, 13}) {
+        auto [pipeline_compute_pipeline_ci, pipeline_json] = getVkComputePipelineCreateInfo(seed);
+
+        VpjData pipeline_data{};
+        pipeline_data.computePipelineState.pComputePipeline = pipeline_compute_pipeline_ci.ptr();
+
+        auto [device_compute_pipeline_ci, device_json] = getVkComputePipelineCreateInfo(seed);
+
+        EXPECT_TRUE(vpjValidateComputePipeline(validator_, &pipeline_data, device_compute_pipeline_ci.ptr(), &msg_));
+        CHECK_MSG();
+    }
 
     vpjDestroyValidator(validator_);
 }

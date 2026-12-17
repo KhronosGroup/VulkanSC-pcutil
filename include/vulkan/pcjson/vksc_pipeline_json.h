@@ -346,6 +346,12 @@ bool vpjValidateGraphicsPipeline(VpjValidator validator, const VpjData* pPipelin
 bool vpjValidateComputePipeline(VpjValidator validator, const VpjData* pPipelineData,
                                 const VkComputePipelineCreateInfo* pComputePipelineCreateInfo, const char** ppMessages);
 
+void vpjRegisterHandle(VpjValidator validator, uint64_t handleType, const void* handle, const void* pCreateInfo);
+
+void vpjUnregisterHandle(VpjValidator validator, uint64_t handleType, const void* handle);
+
+void vpjSetReferredObjectCreateInfoValidation(VpjValidator validator, bool enable);
+
 /**
  * @brief Destroys a pipeline data validator.
  *
